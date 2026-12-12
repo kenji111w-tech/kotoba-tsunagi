@@ -193,6 +193,7 @@
   /* 軽い振動（対応端末だけ。iPhone などは何もしない） */
   HM.vibrate = function (ms) {
     if (!HM.store || !HM.store.settings().vibe) return;
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // まだ さわっていない ページでは ふるわせない
     if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) { /* noop */ } }
   };
   /* BGM：控えめな短いループ（ゲームごとに HM.sound.setBgm で 速さと和音を変えられる） */
