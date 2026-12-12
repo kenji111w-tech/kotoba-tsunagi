@@ -47,7 +47,7 @@
     s = String(s || '').normalize ? String(s || '').normalize('NFKC') : String(s || '');
     return s.replace(/[\s　]/g, '')
       .replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); })
-      .replace(/[〜～\-－ｰ−‐]/g, 'ー');
+      .replace(/[〜～~\-－ｰ−‐―]/g, 'ー');
   }
   function isHira(w) { return /^[ぁ-ゖ][ぁ-ゖー]*$/.test(w); }
   function big(c) { return SMALL[c] || c; }
