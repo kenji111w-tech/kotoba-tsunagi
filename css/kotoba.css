@@ -1,5 +1,5 @@
 /* ③ ことばつなぎ */
-.kt-opts { display: grid; gap: 8px; margin-bottom: 12px; }
+.kt-opts { display: grid; gap: 8px; margin: 10px 0 0; }
 .seg-row { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 8px 10px; }
 .seg-title { display: block; font-size: 14px; font-weight: 800; color: var(--ink-2); margin-bottom: 4px; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }

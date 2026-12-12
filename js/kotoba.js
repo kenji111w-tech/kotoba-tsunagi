@@ -168,7 +168,7 @@
       box = document.createElement('div');
       box.className = 'kt-opts'; box.id = 'kt-opts';
       var ra = $('.ready-actions');
-      ra.parentNode.insertBefore(box, ra);
+      ra.parentNode.insertBefore(box, ra.nextSibling); // 「あそぶ」は 上に のこす
       box.addEventListener('click', function (e) {
         var b = e.target.closest('[data-k]');
         if (!b) return;
@@ -190,7 +190,7 @@
         '1ターン ' + d.time + 'びょう・しばり ' + d.n + 'つ' + (o.diff === 'easy' ? '（かるめ）' : '')) +
       seg('rule', 'リストに ない ことば', [['loose', 'ゆるい'], ['strict', 'きびしい']],
         o.rule === 'loose' ? '「しんぎちゅう…」→ つかうか えらべる' : 'リストに ない ことばは まけ') +
-      seg('daku', '「゛」「゜」で おわったら', [['loose', 'ゆるい'], ['exact', 'きっちり']],
+      seg('daku', 'てんてん・まる（゛゜）で おわったら', [['loose', 'ゆるい'], ['exact', 'きっちり']],
         o.daku === 'loose' ? '「ご」→「ご」でも「こ」でも OK' : '「ご」→「ご」だけ');
   }
 
