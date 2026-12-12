@@ -375,7 +375,9 @@
   function cpuChoose(o2, sh, used) {
     var list = candidates(o2, sh, used, cpuKnows);
     if (!list.length) return null;
-    var score = function (w) { return candidates([tail(w)], [], used).length; };
+    var score = function (w) { return candidates(starts(w, S.dakuLoose), [], used).length; };
+    var fair = list.filter(function (w) { return score(w) >= 3; }); // あいてが ぜったい こたえられない 字では おわらない
+    if (fair.length) list = fair;
     if (S.o.diff === 'hard') {
       list.sort(function (a, b) { return score(a) - score(b) || (a < b ? -1 : 1); });
       return list[Math.floor(S.rnd() * Math.min(3, list.length))];
