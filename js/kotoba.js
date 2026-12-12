@@ -72,8 +72,8 @@
     len3p: { label: '3文字いじょう', mark: '3+', test: function (w) { return len(w) >= 3; } },
     len4p: { label: '4文字いじょう', mark: '4+', test: function (w) { return len(w) >= 4; } },
     len5p: { label: '5文字いじょう', mark: '5+', test: function (w) { return len(w) >= 5; } },
-    nodaku: { label: '「゛」「゜」なし', mark: '×゛', test: function (w) { return !DAKU_RE.test(w); } },
-    daku: { label: '「゛」か「゜」が 入る', mark: '゛', test: function (w) { return DAKU_RE.test(w); } }
+    nodaku: { label: 'てんてん・まる（゛゜）なし', mark: '×゛', test: function (w) { return !DAKU_RE.test(w); } },
+    daku: { label: 'てんてん・まる（゛゜）が 入る', mark: '゛', test: function (w) { return DAKU_RE.test(w); } }
   };
   function shib(id) {
     if (SHIBARI[id]) return SHIBARI[id];
@@ -244,7 +244,7 @@
       }
       if (candidates(o2, list, S.used).length >= (forPlayer ? S.d.need : S.d.cpuNeed)) return list;
     }
-    return S.o.diff === 'easy' ? ['free'] : ['len3p'];
+    return ['free'];
   }
 
   function playerTurn() {
@@ -274,7 +274,7 @@
     $('#sec').textContent = Math.ceil(left);
     $('#tfill').style.transform = 'scaleX(' + (left / S.d.time) + ')';
     $('#tbar').classList.toggle('low', left <= C.LOW);
-    if (left <= 0) lose('time', 'じかん ぎれ');
+    if (left <= 0) lose('time', S.d.time + 'びょうで こたえられなかった');
   }
 
   function paintAsk(who) {
@@ -467,7 +467,7 @@
       rec: rec,
       subHTML: '<div class="sub-m">' + C.DIFFS[S.o.diff].label + '・' + (S.strict ? 'きびしい' : 'ゆるい') + (S.win ? '・<b>CPUに かち！</b>' : '') + '</div>',
       extraHTML: chainH,
-      stats: [['<span class="lw">' + (lw ? HM.esc(lw) : '—') + '</span>', 'いちばん ながい ことば', 'res-long'], [rec.cats + '<small>しゅ</small>', 'なかまの しゅるい', 'res-cats'], [(S.win ? 'かち' : 'まけ'), 'しょうぶ', 'res-win']],
+      stats: [['<span class="lw">' + (lw ? HM.esc(lw) : '—') + '</span>', 'ながい ことば', 'res-long'], [rec.cats + '<small>しゅ</small>', 'なかまの しゅるい', 'res-cats'], [(S.win ? 'かち' : 'まけ'), 'しょうぶ', 'res-win']],
       shareLines: ['🚂' + train + ' ' + S.turns + 'ターン つないだ（' + C.DIFFS[S.o.diff].label + '）', lw ? '📏 いちばん ながい ことば「' + lw + '」（' + lw.length + '文字）' : '', S.win ? '🏆 CPU を ことばに つまらせた！' : ''].filter(Boolean)
     });
   }

@@ -107,3 +107,5 @@
   .answer input { font-size: 22px; }
   .seg-btn { font-size: 14px; }
 }
+#scr-result .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#scr-result .stats span { white-space: normal; }
