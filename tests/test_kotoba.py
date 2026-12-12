@@ -399,7 +399,7 @@ def test_records_by_diff(browser, base):
     # トップの カード：えらんでいる むずかしさ（ふつう）の ベスト
     pg.goto(base + "choi-asobi/")
     card = pg.inner_text('a[data-game="kotoba"]')
-    check("トップ：③は えらんでいる むずかしさの ベスト", "ふつう" in card and "ベスト 0ターン" in card, card)
+    check("トップ：③は えらんでいる むずかしさの ベスト（むずかしさは 下の 小さい 字）", "ふつう・" in card and "ベスト 0ターン" in card, card)
     pg.click("#open-records")
     check("トップの きろく：③は 3つ", pg.locator('#records .rec-panel[data-game="kotoba"]').count() == 3)
     ctx.close()
