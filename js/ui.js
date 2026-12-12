@@ -116,9 +116,10 @@
     var h = '';
     modes.forEach(function (m) {
       var st = HM.store.modeStats(gameId, m.id);
+      var f = m.fmt || String;
       h += '<div class="panel rec-panel" data-mode="' + m.id + '"><h3>' + HM.esc(m.label) + '</h3>' +
-        '<div class="rec-nums"><div><span>ベスト</span><b>' + (st.best === null ? '—' : st.best + '<small>' + m.unit + '</small>') + '</b></div>' +
-        '<div><span>前回</span><b>' + (st.last ? st.last.score + '<small>' + m.unit + '</small>' : '—') + '</b></div>' +
+        '<div class="rec-nums"><div><span>ベスト</span><b>' + (st.best === null ? '—' : HM.esc(f(st.best)) + '<small>' + m.unit + '</small>') + '</b></div>' +
+        '<div><span>前回</span><b>' + (st.last ? HM.esc(f(st.last.score)) + '<small>' + m.unit + '</small>' : '—') + '</b></div>' +
         '<div><span>あそんだ回数</span><b>' + st.plays + '<small>回</small></b></div></div>' +
         HM.sparkline(HM.store.dailySeries(gameId, m.id, 14), { label: m.label + 'の直近14日' }) + '</div>';
     });

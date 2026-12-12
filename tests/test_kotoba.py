@@ -136,7 +136,9 @@ def test_cpu(browser, base):
     pg.wait_for_selector("#end:not([hidden])")
     check("CPU が つまったら あなたの かち（演出）", pg.get_attribute("#end", "data-kind") == "win" and "かち" in pg.inner_text("#end") and st(pg)["win"])
     pg.click("#to-result")
+    pg.wait_for_timeout(550)  # 結果が出た直後の タップは むし（連打よけ）
     pg.wait_for_selector("#scr-result:not([hidden])")
+    pg.wait_for_timeout(550)  # 結果が出た直後の タップは むし（連打よけ）
     check("結果に「CPUに かち」・バッジ「CPUが こまった」", "かち" in pg.inner_text("#res-score") and pg.locator('#new-badges [data-badge="win"]').count() == 1)
     ctx.close()
 
@@ -189,7 +191,9 @@ def test_play(browser, base):
     check("時間切れで まけ（理由・お手本の ことば）", st(pg)["lose"] == "time" and "じかん ぎれ" in pg.inner_text("#end") and "なら OK" in pg.inner_text("#end-hint"))
     shot(pg, "kotoba-lose.png")
     pg.click("#to-result")
+    pg.wait_for_timeout(550)  # 結果が出た直後の タップは むし（連打よけ）
     pg.wait_for_selector("#scr-result:not([hidden])")
+    pg.wait_for_timeout(550)  # 結果が出た直後の タップは むし（連打よけ）
     chain = pg.locator("#chain .car")
     check("結果：つないだ 言葉の列（%d こ）を 見返せる" % chain.count(), chain.count() == len(st(pg)["chain"]) and "やぎ" in pg.inner_text("#chain") and "きしゃ" in pg.inner_text("#chain"))
     check("結果：5ターン・いちばん ながい ことば・共有文", pg.inner_text("#res-num").startswith("5") and "ターン つないだ" in pg.inner_text("#share-text") and "いちばん ながい" in pg.inner_text("#share-text"))
@@ -258,6 +262,7 @@ def test_modes(browser, base):
     pg.wait_for_selector("#end:not([hidden])", timeout=3000)
     check("きびしい：リストに ない ことばは まけ", st(pg)["lose"] == "notinlist")
     pg.click("#to-result")
+    pg.wait_for_timeout(550)  # 結果が出た直後の タップは むし（連打よけ）
     pg.click("#res-ready")
     pg.click('[data-k="daku"][data-v="exact"]')
     begin(pg)
@@ -286,6 +291,7 @@ def test_broken_storage(browser, base):
         pg.evaluate("__kotoba.setTime(99)")
         pg.wait_for_selector("#end:not([hidden])", timeout=3000)
         pg.click("#to-result")
+        pg.wait_for_timeout(550)  # 結果が出た直後の タップは むし（連打よけ）
         check("記録が %s でも 遊べて 保存できる" % name, stored(pg)["games"]["kotoba"]["modes"]["normal"]["best"] in (0, 1))
         ctx.close()
     ctx, pg = new_page(browser, base, init=NO_STORAGE)
@@ -295,6 +301,7 @@ def test_broken_storage(browser, base):
     pg.evaluate("__kotoba.setTime(99)")
     pg.wait_for_selector("#end:not([hidden])", timeout=3000)
     pg.click("#to-result")
+    pg.wait_for_timeout(550)  # 結果が出た直後の タップは むし（連打よけ）
     check("localStorage が使えなくても 遊べる", pg.is_visible("#chain"))
     ctx.close()
 
@@ -320,6 +327,7 @@ def test_widths(browser, base):
         pg.evaluate("__kotoba.setTime(99)")
         pg.wait_for_selector("#end:not([hidden])", timeout=3000)
         pg.click("#to-result")
+        pg.wait_for_timeout(550)  # 結果が出た直後の タップは むし（連打よけ）
         ok_res = no_overflow(pg)
         check("幅 %d：はじめ・プレイ（入力・決定が 上の 520px に おさまる）・結果" % w, ok_ready and ok_play and ok_res, (ok_ready, ok_play, ok_res, boxes, ovf))
         ctx.close()

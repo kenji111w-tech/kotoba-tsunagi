@@ -9,7 +9,8 @@
   HM.GAMES = [
     { id: 'tower', no: '①', title: '積み上げタワー', sub: 'タップで とめて たかく つむ', repo: 'tsumiage-tower', ready: true, unit: 'だん', color: '#2f6fb3' },
     { id: 'shop', no: '②', title: '1分ショップ', sub: 'ちゅうもんどおりに ふくろへ', repo: 'ippun-shop', ready: true, unit: '円', color: '#c45a1a' },
-    { id: 'kotoba', no: '③', title: 'ことばつなぎ', sub: 'しばりつき しりとり', repo: 'kotoba-tsunagi', ready: true, unit: 'ターン', color: '#2e7d5b' },
+    { id: 'kotoba', no: '③', title: 'ことばつなぎ', sub: 'しばりつき しりとり', repo: 'kotoba-tsunagi', ready: true, unit: 'ターン', color: '#2e7d5b',
+      modes: [{ id: 'easy', label: 'かんたん' }, { id: 'normal', label: 'ふつう' }, { id: 'hard', label: 'むずかしい' }], modeKey: 'diff' },
     { id: 'puchi', no: '④', title: 'ぷちぷち育成', sub: 'タップで そだてる', repo: 'puchi-ikusei', ready: true, unit: 'しゅ', idle: true, color: '#a0478a' }
   ];
   HM.HOME = { repo: 'choi-asobi' }; // トップのリポジトリ名（ローカルの フォルダ名は top）
@@ -79,6 +80,15 @@
     return u + (rest || '');
   };
   HM.homeURL = function () { return HM.urlFor(HM.HOME); };
+  /* 記録の種類（モード）。ふつうは normal だけ。③は むずかしさ別 */
+  HM.modesOf = function (g) { return g.modes || [{ id: 'normal', label: '' }]; };
+  /* いま えらんでいる モード（③は ゲームの 設定 diff） */
+  HM.curModeOf = function (g) {
+    var ms = HM.modesOf(g);
+    if (!g.modeKey) return ms[0].id;
+    var v = HM.store.getExtra(g.id, g.modeKey, 'normal');
+    return ms.some(function (m) { return m.id === v; }) ? v : (ms[1] || ms[0]).id;
+  };
   HM.gameById = function (id) {
     for (var i = 0; i < HM.GAMES.length; i++) if (HM.GAMES[i].id === id) return HM.GAMES[i];
     return null;

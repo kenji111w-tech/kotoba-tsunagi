@@ -106,7 +106,7 @@
   }
   function sanitize(d) {
     var out = defaults();
-    if (!isObj(d)) return out;
+    if (!isObj(d)) { migrateKotoba(out); return out; }
     if (isObj(d.settings)) {
       out.settings.se = d.settings.se !== false;
       out.settings.bgm = d.settings.bgm !== false;
@@ -130,7 +130,42 @@
         for (var bid in b) if (HM.isDate(b[bid])) out.badges[gid][bid] = b[bid];
       }
     }
+    migrateKotoba(out);
     return out;
+  }
+
+  /* ③ の 記録を むずかしさ別（easy / normal / hard）に わける。
+   * 前は ぜんぶ normal に 入っていた。1回ごとの 記録（history）には diff が あるので、それで わける。
+   * history に のこっていない 古い ぶん（ベスト・日ごと）は ふつうに のこす。 */
+  var KT_MODES = ['easy', 'normal', 'hard'];
+  function migrateKotoba(d) {
+    var g = d.games.kotoba;
+    if (g && g.extra.modesSplit === true) return;
+    if (!g) g = d.games.kotoba = cleanGame(null);
+    g.extra.modesSplit = true;
+    if (g.modes.easy || g.modes.hard) return; // もう わかれている
+    var old = g.modes.normal;
+    if (!old || (!old.plays && !old.history.length && old.best === null)) return;
+    var m = {};
+    KT_MODES.forEach(function (k) { m[k] = cleanMode(null); });
+    old.history.forEach(function (r) {
+      var t = m[KT_MODES.indexOf(r.diff) >= 0 ? r.diff : 'normal'];
+      t.plays++; t.last = r; t.history.push(r);
+      if (t.best === null || r.score > t.best) t.best = r.score;
+      if (HM.isDate(r.d) && (t.daily[r.d] === undefined || r.score > t.daily[r.d])) t.daily[r.d] = r.score;
+    });
+    if (old.plays > old.history.length) m.normal.plays += old.plays - old.history.length;
+    var hiHist = null;
+    old.history.forEach(function (r) { if (hiHist === null || r.score > hiHist) hiHist = r.score; });
+    if (old.best !== null && (hiHist === null || old.best > hiHist)) m.normal.best = Math.max(m.normal.best === null ? old.best : m.normal.best, old.best);
+    for (var day in old.daily) {
+      var v = old.daily[day];
+      var covered = KT_MODES.some(function (k) { return m[k].daily[day] !== undefined && m[k].daily[day] >= v; });
+      if (!covered) m.normal.daily[day] = Math.max(m.normal.daily[day] === undefined ? v : m.normal.daily[day], v);
+    }
+    if (old.last && KT_MODES.indexOf(old.last.diff) >= 0 && !m[old.last.diff].last) m[old.last.diff].last = old.last;
+    if (old.last && !old.history.length) m[KT_MODES.indexOf(old.last.diff) >= 0 ? old.last.diff : 'normal'].last = old.last;
+    KT_MODES.forEach(function (k) { g.modes[k] = m[k]; });
   }
 
   var data = null;
@@ -150,6 +185,10 @@
     catch (e) { return false; }
   }
   load();
+  /* もどるボタンで ページが キャッシュから もどったとき・ほかの タブで 書きかわったときは 読みなおす
+   * （古い 記録で 上書きして、ほかの ゲームの 記録を けさないように） */
+  window.addEventListener('pageshow', function (e) { if (e.persisted) load(); });
+  window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === null) load(); });
 
   function game(id) {
     if (!data.games[id]) data.games[id] = cleanGame(null);

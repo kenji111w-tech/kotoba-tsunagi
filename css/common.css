@@ -156,3 +156,4 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
 .rec-nums span { display: block; font-size: 12px; font-weight: 700; color: var(--ink-2); }
 .rec-nums b { font-size: 20px; }
 .rec-nums small { font-size: 12px; margin-left: 1px; }
+.rec-panel h3 .rec-mode { font-size: 15px; color: var(--ink-2); }

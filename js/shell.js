@@ -9,7 +9,15 @@
   HM.shell = function (cfg) {
     var G = {};
     var tutTimers = [];
-    var MODE = 'normal'; // 難しさは自動なので 記録は1種類
+    /* 記録の種類（モード）。ふつうは 1種類。③は むずかしさ別（cfg.modes・cfg.mode()） */
+    var MODES = cfg.modes || [{ id: 'normal', label: cfg.title }];
+    function curMode() {
+      var m = cfg.mode ? cfg.mode() : MODES[0].id;
+      return MODES.some(function (x) { return x.id === m; }) ? m : MODES[0].id;
+    }
+    function modeLabel(id) { for (var i = 0; i < MODES.length; i++) if (MODES[i].id === id) return MODES[i].label; return ''; }
+    var multi = MODES.length > 1;
+    G.curMode = curMode;
 
     /* ---------- はじめる前の画面 ---------- */
     var ready = $('#scr-ready');
@@ -31,7 +39,7 @@
     HM.bindSettings();
     var paintCal = HM.bindStampCard();
     G.openStamps = function () { HM.sound.play('tap'); paintCal(); HM.openModal('stampcard'); };
-    G.openRecords = function () { HM.sound.play('tap'); HM.paintRecords(cfg.id, [{ id: MODE, label: cfg.title, unit: cfg.unit }]); HM.openModal('records'); };
+    G.openRecords = function () { HM.sound.play('tap'); HM.paintRecords(cfg.id, MODES.map(function (m) { return { id: m.id, label: m.label, unit: cfg.unit, fmt: G.fmt }; })); HM.openModal('records'); };
     G.openBadges = function () { HM.sound.play('tap'); HM.paintBadges([cfg.id]); HM.openModal('badges'); };
     $('#open-settings').addEventListener('click', function () { HM.sound.play('tap'); HM.openModal('settings'); });
     $('#open-stamps').addEventListener('click', G.openStamps);
@@ -40,8 +48,8 @@
 
     G.fmt = cfg.fmt || function (v) { return String(v); };
     G.paintReady = function () {
-      var st = HM.store.modeStats(cfg.id, MODE);
-      $('#best-label').innerHTML = 'ベスト <b>' + (st.best === null ? '—' : HM.esc(G.fmt(st.best)) + cfg.unit) + '</b>';
+      var st = HM.store.modeStats(cfg.id, curMode());
+      $('#best-label').innerHTML = (multi ? '<small>' + HM.esc(modeLabel(curMode())) + '</small> ' : '') + 'ベスト <b>' + (st.best === null ? '—' : HM.esc(G.fmt(st.best)) + cfg.unit) + '</b>';
       $('#last-label').innerHTML = '前回 <b>' + (st.last ? HM.esc(G.fmt(st.last.score)) + cfg.unit : '—') + '</b>';
       $('#badge-mini').textContent = HM.badgeGot(cfg.id) + '/' + HM.badgeTotal(cfg.id);
       if (cfg.onPaintReady) cfg.onPaintReady(G);
@@ -109,6 +117,7 @@
     }
     /* r = { rec:{score,…}, badgeCheck:{…}, stats:[[値HTML, 説明, id]], notes:[], shareLines:[], extraHTML, afterShow(el) } */
     G.finish = function (r) {
+      var MODE = r.mode || curMode();
       var hadStamp = !!(HM.store.stamps()[HM.today()] || []).length;
       var cmp = HM.store.recordPlay(cfg.id, MODE, r.rec);
       var plays = HM.store.modeStats(cfg.id, MODE).plays;
@@ -117,6 +126,8 @@
       (HM.BADGES[cfg.id] || []).forEach(function (b) {
         if (cfg.badgeOK && cfg.badgeOK(b.id, r.rec, plays, r) && HM.store.giveBadge(cfg.id, b.id)) fresh.push(b);
       });
+      // 「やめる」で ぬけたときは 記録だけ（画面は かえない）
+      if (r.silent) return { cmp: cmp, fresh: fresh };
       var el = $('#scr-result');
       var series = HM.store.dailySeries(cfg.id, MODE, 14);
       var h = '<div class="bar"><a class="iconbtn" href="' + HM.esc(HM.homeURL()) + '" aria-label="トップへ">' + HM.icon.back + '</a><h1>けっか</h1><button class="iconbtn" id="res-settings" aria-label="せってい">' + HM.icon.gear + '</button></div>';
@@ -138,14 +149,14 @@
         h += '<div class="panel new-badges" id="new-badges"><h3>あたらしい バッジ！</h3><ul class="badge-list">' +
           fresh.map(function (b) { return HM.badgeItemHTML(b, true, true); }).join('') + '</ul></div>';
       }
-      h += '<div class="panel"><h3>この2週間（日ごとの いちばん いい きろく）</h3><div id="res-graph">' + HM.sparkline(series, { label: '直近14日の記録' }) + '</div></div>';
+      h += '<div class="panel"><h3>この2週間（日ごとの いちばん いい きろく' + (multi ? '・' + HM.esc(modeLabel(MODE)) : '') + '）</h3><div id="res-graph">' + HM.sparkline(series, { label: '直近14日の記録' }) + '</div></div>';
       var newStamp = !hadStamp;
       h += '<div class="panel stamp-row"><span class="stamp-big' + (newStamp ? ' anim' : '') + '">' + HM.stampSVG(HM.parseDate(HM.today()).d) + '</span>' +
         '<div><p>' + (newStamp ? 'きょうの スタンプを おしました！' : 'きょうの スタンプは おしてあります') + '</p>' +
         '<p style="font-size:15px;color:var(--ink-2)">れんぞく ' + HM.store.streak() + '日・バッジ ' + HM.badgeGot(cfg.id) + '/' + HM.badgeTotal(cfg.id) + '</p>' +
         '<div class="row-btns"><button class="btn small" id="res-stamps">スタンプカード</button><button class="btn small" id="res-badges">バッジ</button></div></div></div>';
       var lines = [HM.TITLE + ' ' + cfg.no + ' ' + cfg.title].concat(r.shareLines || []);
-      if (cmp.isBest) lines.push('🎉 じこベスト こうしん！');
+      if (cmp.isBest) lines.push('🎉 じこベスト こうしん！' + (multi ? '（' + modeLabel(MODE) + '）' : ''));
       var u = HM.selfURL(); if (u) lines.push(u);
       var shareText = lines.join('\n');
       h += '<div class="panel"><h3>けっかを おくる</h3>' + HM.shareBlockHTML(shareText) + '</div>';
@@ -153,6 +164,7 @@
         '<a class="btn" href="' + HM.esc(HM.homeURL()) + '">ほかの ゲーム</a></div>';
       h += '<div class="again-bar"><button class="btn primary wide" id="again">もう一回</button></div>';
       el.innerHTML = h;
+      resAt = Date.now();
       HM.bindShare(shareText);
       $('#res-stamps').addEventListener('click', G.openStamps);
       $('#res-badges').addEventListener('click', G.openBadges);
@@ -165,6 +177,16 @@
       if (newStamp) setTimeout(function () { HM.sound.play('stamp'); }, 350);
       return { cmp: cmp, fresh: fresh };
     };
+
+    /* 結果が 出た 直後の タップは むし（プレイ中の 連打で「もう一回」や LINE を おしてしまわないように） */
+    var resAt = 0;
+    G.RESULT_GUARD_MS = 500;
+    $('#scr-result').addEventListener('click', function (e) {
+      if (Date.now() - resAt < G.RESULT_GUARD_MS) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    /* もどるボタンで もどってきたとき（ページの キャッシュ）・ほかの タブで 記録が かわったとき */
+    window.addEventListener('pageshow', function (e) { if (e.persisted && !$('#scr-ready').hidden) G.paintReady(); });
+    window.addEventListener('storage', function () { if (!$('#scr-ready').hidden) G.paintReady(); });
 
     G.paintReady();
     G.show('scr-ready');
