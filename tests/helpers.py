@@ -1,6 +1,6 @@
 """テストの共通部品（Playwright / python）。
-リポジトリ（top・tsumiage-tower・ippun-shop…）を同じ親フォルダに並べ、127.0.0.1 の1つのサーバーで
-/choi-asobi/（＝top フォルダ） /tsumiage-tower/ /ippun-shop/ /kotoba-tsunagi/ /puchi-ikusei/ として配る（本番と同じ「同じオリジン」）。"""
+このリポジトリの 親フォルダを 127.0.0.1 の1つのサーバーで配り、/<リポジトリ名>/ で開く（本番の GitHub Pages と同じ形）。
+記録のキーは ゲームごと（KEY はテストの側で入れる）。LEGACY は 以前の 4本共通の キー。"""
 import functools
 import http.server
 import json
@@ -9,10 +9,11 @@ import socketserver
 import sys
 import threading
 
-KEY = "hima.v1"
+KEY = "game.v2"   # 各テストで helpers.KEY = "…" にする
+LEGACY = "hima.v1"
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 PARENT = os.path.dirname(REPO)
-SHOTS = os.path.join(PARENT, "shots")
+SHOTS = os.path.join(PARENT, "shots", "v2")
 TAKE_SHOTS = "--no-shots" not in sys.argv
 
 results = []
@@ -28,12 +29,6 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def translate_path(self, path):
-        # トップの リポジトリ名は choi-asobi（ローカルの フォルダ名は top）
-        if path == "/choi-asobi" or path.startswith("/choi-asobi/") or path.startswith("/choi-asobi?"):
-            path = "/top" + path[len("/choi-asobi"):]
-        return super().translate_path(path)
-
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
@@ -48,13 +43,16 @@ def start_server():
     return srv, "http://127.0.0.1:%d/" % srv.server_address[1]
 
 
-def new_page(browser, base, width=390, height=844, storage=None, init=None, touch=True):
+def new_page(browser, base, width=390, height=844, storage=None, init=None, touch=True, legacy=None):
     ctx = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=1,
                               has_touch=touch, locale="ja-JP", timezone_id="Asia/Tokyo")
     ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=base.rstrip("/"))
     if storage is not None:
         ctx.add_init_script("try{ if(!sessionStorage.getItem('__seeded')){ localStorage.setItem(%s,%s); sessionStorage.setItem('__seeded','1'); } }catch(e){}"
                             % (json.dumps(KEY), json.dumps(storage)))
+    if legacy is not None:
+        ctx.add_init_script("try{ if(!sessionStorage.getItem('__seededL')){ localStorage.setItem(%s,%s); sessionStorage.setItem('__seededL','1'); } }catch(e){}"
+                            % (json.dumps(LEGACY), json.dumps(legacy)))
     if init:
         ctx.add_init_script(init)
     pg = ctx.new_page()
@@ -69,8 +67,8 @@ def shot(pg, name, full=False):
         pg.screenshot(path=os.path.join(SHOTS, name), full_page=full)
 
 
-def stored(pg):
-    return pg.evaluate("JSON.parse(localStorage.getItem(%s)||'null')" % json.dumps(KEY))
+def stored(pg, key=None):
+    return pg.evaluate("JSON.parse(localStorage.getItem(%s)||'null')" % json.dumps(key or KEY))
 
 
 def no_overflow(pg):
@@ -113,3 +111,11 @@ def summary(t0):
     ng = [r for r in results if not r[1]]
     print("\n%d 件中 %d 件 OK（%.0f 秒）" % (len(results), len(results) - len(ng), time.time() - t0))
     return 1 if ng else 0
+
+
+def common_checks(pg, title):
+    """単体のゲームとして完結しているか（トップ・ほかのゲームへのリンクがない）"""
+    html = pg.content()
+    check("トップ・ほかのゲームへのリンクがない", "choi-asobi" not in html and "ほかの ゲーム" not in html and "ほかのゲーム" not in html
+          and pg.locator('a[href*=".."]').count() == 0 and "トップへ" not in html)
+    check("タイトル「%s」" % title, title in pg.title())

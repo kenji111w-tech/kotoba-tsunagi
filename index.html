@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>③ ことばつなぎ — ちょいあそび</title>
-<meta name="description" content="まいターン「しばり」が つく、CPUと たいせんする しりとり">
-<meta name="theme-color" content="#26315a">
+<title>縛りしりとり — ことばつなぎ</title>
+<meta name="description" content="毎ターン「縛り」がつく、CPU との しりとり。3,500語超の辞書と漢字表記、上級は8秒・縛り2つ。">
+<meta name="theme-color" content="#0d1117">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="ことばつなぎ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="縛りしりとり">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -22,36 +22,36 @@
 
 <section class="screen play kt-play" id="scr-play" hidden>
   <div class="hud">
-    <button class="iconbtn" id="quit" aria-label="やめる">やめる</button>
-    <div class="mid" id="mid">のこり <b id="sec">15</b> びょう</div>
+    <button class="iconbtn" id="quit" aria-label="中断">中断</button>
+    <div class="mid" id="mid">残り <b id="sec">15</b> 秒</div>
     <div class="scorebox"><b id="turns">0</b><span>ターン</span></div>
   </div>
   <div class="timebar" id="tbar"><i id="tfill"></i></div>
 
-  <div class="rail-wrap" id="rail-wrap" aria-label="つないだ ことば">
+  <div class="rail-wrap" id="rail-wrap" aria-label="つないだ言葉">
     <div class="rail" id="rail"></div>
   </div>
 
   <div class="ask" id="ask">
-    <div class="who" id="who">あなたの ばん</div>
+    <div class="who" id="who">あなたの番</div>
     <div class="next-row">
       <span class="next-ch" id="next-ch">る</span>
-      <span class="next-txt" id="next-txt">から はじまる ことば</span>
+      <span class="next-txt" id="next-txt">で始まる言葉</span>
     </div>
     <div class="shibari" id="shibari"></div>
   </div>
 
   <form class="answer" id="answer" autocomplete="off">
-    <input id="word" type="text" inputmode="text" lang="ja" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="20" placeholder="ひらがなで" aria-label="こたえの ことば">
-    <button class="btn primary" id="send" type="submit">けってい</button>
+    <input id="word" type="text" inputmode="text" lang="ja" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="20" placeholder="読みを入力" aria-label="答えの言葉（読み）">
+    <button class="btn primary" id="send" type="submit">決定</button>
   </form>
   <div class="msg" id="msg" aria-live="polite"></div>
 
   <div class="judge" id="judge" hidden role="dialog" aria-modal="true" aria-labelledby="judge-title">
     <div class="judge-box">
-      <h2 id="judge-title">しんぎちゅう…</h2>
+      <h2 id="judge-title">審議中</h2>
       <p id="judge-text"></p>
-      <div class="judge-btns"><button class="btn" id="judge-no">やめて 入れなおす</button><button class="btn primary" id="judge-ok">つかう</button></div>
+      <div class="judge-btns"><button class="btn" id="judge-no">入力し直す</button><button class="btn primary" id="judge-ok">使う</button></div>
     </div>
   </div>
 
@@ -61,7 +61,7 @@
       <h2 id="end-title"></h2>
       <p id="end-why"></p>
       <p class="end-hint" id="end-hint"></p>
-      <button class="btn primary wide" id="to-result">けっかを 見る</button>
+      <button class="btn primary wide" id="to-result">結果を見る</button>
     </div>
   </div>
 </section>
@@ -70,7 +70,7 @@
 
 <div id="modals"></div>
 
-<script>window.HM_HERE = { repo: 'kotoba-tsunagi', depth: 0 };</script>
+<script>window.HM_APP = { id: 'kotoba', key: 'kotoba-tsunagi.v2', legacyKey: 'hima.v1' };</script>
 <script src="js/core.js"></script>
 <script src="js/games.js"></script>
 <script src="js/sound.js"></script>

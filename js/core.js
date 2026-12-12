@@ -1,6 +1,4 @@
-/* ちょいあそび — 共通の土台（日付・乱数・記録の保存）
- * すべて window.HM にぶら下げる。外部ライブラリなし。
- * nou-tore（あたまの たいそう）の core.js をもとにしている。 */
+/* 共通の土台（日付・乱数・記録の保存）。すべて window.HM にぶら下げる。外部ライブラリなし。 */
 (function () {
   'use strict';
   var HM = (window.HM = window.HM || {});
@@ -55,15 +53,19 @@
   };
 
   /* ---------- 記録の保存 ---------- */
-  var KEY = 'hima.v1';   // 4本＋トップで共通
-  var HISTORY_MAX = 30;   // 直近のプレイ記録
-  var DAILY_DAYS = 90;    // 日ごとの記録を残す日数
+  /* ゲームごとに別のキー（index.html の HM_APP で指定）。
+   * 以前の 4本共通の記録（hima.v1）があれば、このゲームの分だけ 1回だけ 引き継ぐ（hima.v1 自体は消さない）。 */
+  var APP = window.HM_APP || { id: 'game', key: 'game.v2' };
+  var KEY = APP.key;
+  var LEGACY_KEY = APP.legacyKey || 'hima.v1';
+  var HISTORY_MAX = 60;   // 直近のプレイ記録
+  var DAILY_DAYS = 120;   // 日ごとの記録を残す日数
 
   function isObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
   function num(v) { return typeof v === 'number' && isFinite(v) ? v : null; }
 
   function defaults() {
-    return { v: 1, settings: { se: true, bgm: true, cvd: false, vibe: true }, tutorial: {}, games: {}, stamps: {}, badges: {} };
+    return { v: 2, from: '', settings: { se: true, bgm: true, cvd: false, vibe: true }, tutorial: {}, games: {}, stamps: {}, badges: {} };
   }
   function cleanRecord(r) {
     if (!isObj(r) || num(r.score) === null) return null;
@@ -107,6 +109,7 @@
   function sanitize(d) {
     var out = defaults();
     if (!isObj(d)) { migrateKotoba(out); return out; }
+    if (typeof d.from === 'string') out.from = d.from.slice(0, 20);
     if (isObj(d.settings)) {
       out.settings.se = d.settings.se !== false;
       out.settings.bgm = d.settings.bgm !== false;
@@ -139,6 +142,7 @@
    * history に のこっていない 古い ぶん（ベスト・日ごと）は ふつうに のこす。 */
   var KT_MODES = ['easy', 'normal', 'hard'];
   function migrateKotoba(d) {
+    if (APP.id !== 'kotoba') return;
     var g = d.games.kotoba;
     if (g && g.extra.modesSplit === true) return;
     if (!g) g = d.games.kotoba = cleanGame(null);
@@ -170,12 +174,33 @@
 
   var data = null;
   var lsOK = true;
-  function load() {
+  function readJSON(k) {
     var raw = null;
-    try { raw = window.localStorage.getItem(KEY); } catch (e) { lsOK = false; }
+    try { raw = window.localStorage.getItem(k); } catch (e) { lsOK = false; return null; }
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  }
+  /* hima.v1（4本共通）から このゲームの 分だけ 取り出す */
+  function fromLegacy(old) {
+    var all = sanitize(old), out = defaults(), id = APP.id;
+    out.settings = all.settings;
+    if (all.tutorial[id]) out.tutorial[id] = true;
+    if (all.games[id]) out.games[id] = all.games[id];
+    if (all.badges[id]) out.badges[id] = all.badges[id];
+    for (var s in all.stamps) if (all.stamps[s].indexOf(id) >= 0) out.stamps[s] = [id];
+    out.from = LEGACY_KEY;
+    return out;
+  }
+  function load() {
+    var raw = null, has = false;
+    try { raw = window.localStorage.getItem(KEY); has = raw !== null; } catch (e) { lsOK = false; }
     var parsed = null;
     if (raw) {
       try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+    }
+    if (!has && lsOK) {
+      var old = readJSON(LEGACY_KEY);
+      if (isObj(old)) { data = fromLegacy(old); migrateKotoba(data); save(); return; }
     }
     data = sanitize(parsed);
   }
@@ -277,6 +302,18 @@
       try { window.localStorage.removeItem(KEY); } catch (e) { /* noop */ }
       save();
     },
+    key: KEY,
+    migratedFrom: function () { return data.from; },
+    /* このゲームの全モードの合計プレイ回数 */
+    totalPlays: function (id) {
+      var g = game(id), n = 0;
+      for (var k in g.modes) n += g.modes[k].plays;
+      return n;
+    },
+    /* 数値の統計（extra に 足し込む／最大を残す） */
+    addStat: function (id, k, v) { var e = game(id).extra; e[k] = (typeof e[k] === 'number' ? e[k] : 0) + v; },
+    maxStat: function (id, k, v) { var e = game(id).extra; if (typeof e[k] !== 'number' || v > e[k]) e[k] = v; },
+    stat: function (id, k) { var v = game(id).extra[k]; return typeof v === 'number' ? v : 0; },
     _raw: function () { return data; }
   };
 })();

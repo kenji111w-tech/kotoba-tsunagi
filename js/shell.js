@@ -1,6 +1,5 @@
-/* ゲームの「外まわり」（はじめる前の画面・お手本・結果画面・実績）。
- * ①②（のちに③④）で共通。ゲームの中身は各ゲームの js が持つ。
- * kioku-no-heya の shell.js をもとに、モード・チャレンジを外し、実績と「もう一回」を足した。 */
+/* ゲームの「外まわり」（タイトル画面・遊び方・結果画面・記録・実績）。
+ * ゲームの中身は各ゲームの js が持つ。このゲームだけで完結する（ほかのページへのリンクはない）。 */
 (function () {
   'use strict';
   var HM = window.HM;
@@ -22,24 +21,23 @@
     /* ---------- はじめる前の画面 ---------- */
     var ready = $('#scr-ready');
     ready.innerHTML =
-      '<div class="bar"><a class="iconbtn" id="home-btn" href="' + HM.esc(HM.homeURL()) + '" aria-label="トップへ">' + HM.icon.back + '</a>' +
-      '<h1>' + cfg.no + ' ' + HM.esc(cfg.title) + '</h1>' +
-      '<button class="iconbtn" id="open-settings" aria-label="せってい">' + HM.icon.gear + '</button></div>' +
+      '<div class="bar"><h1 class="title-logo"><small>' + HM.esc(cfg.tag || '') + '</small>' + HM.esc(cfg.title) + '</h1>' +
+      '<button class="iconbtn" id="open-settings" aria-label="設定">' + HM.icon.gear + '</button></div>' +
       '<div class="hero" id="hero">' + (cfg.hero || '') + '<p>' + HM.esc(cfg.catch || '') + '</p></div>' +
-      '<div class="info-line"><span id="best-label"></span><span id="last-label"></span></div>' +
-      '<div class="ready-actions"><button class="btn primary wide" id="start">あそぶ</button></div>' +
+      '<div class="info-line"><div id="best-label"></div><div id="last-label"></div><div id="plays-label"></div></div>' +
+      (cfg.readyExtra || '') +
+      '<div class="ready-actions"><button class="btn primary wide" id="start">' + HM.esc(cfg.startLabel || 'プレイ') + '</button></div>' +
       '<div class="sub-actions">' +
-      '<button class="btn" id="show-tut">' + HM.icon.hand.replace('<svg ', '<svg class="ico" ') + 'あそびかた</button>' +
-      '<button class="btn" id="open-records">' + HM.icon.graph + 'きろく</button>' +
+      '<button class="btn" id="show-tut">' + HM.icon.hand.replace('<svg ', '<svg class="ico" ') + '遊び方</button>' +
+      '<button class="btn" id="open-records">' + HM.icon.graph + '記録</button>' +
       '<button class="btn" id="open-stamps">' + HM.icon.stamp + 'スタンプ</button>' +
-      '<button class="btn" id="open-badges">' + HM.icon.medal + 'バッジ<small id="badge-mini"></small></button></div>' +
-      '<a class="home-link" id="home-link" href="' + HM.esc(HM.homeURL()) + '">ほかの ゲームへ ›</a>';
+      '<button class="btn" id="open-badges">' + HM.icon.medal + '実績<small id="badge-mini"></small></button></div>';
 
     $('#modals').innerHTML = HM.settingsHTML() + HM.stampCardHTML() + HM.recordsHTML() + HM.badgesHTML();
     HM.bindSettings();
     var paintCal = HM.bindStampCard();
     G.openStamps = function () { HM.sound.play('tap'); paintCal(); HM.openModal('stampcard'); };
-    G.openRecords = function () { HM.sound.play('tap'); HM.paintRecords(cfg.id, MODES.map(function (m) { return { id: m.id, label: m.label, unit: cfg.unit, fmt: G.fmt }; })); HM.openModal('records'); };
+    G.openRecords = function () { HM.sound.play('tap'); HM.paintRecords(cfg.id, MODES.map(function (m) { return { id: m.id, label: m.label, unit: cfg.unit, fmt: G.fmt }; }), cfg.recordsExtra ? cfg.recordsExtra() : ''); HM.openModal('records'); };
     G.openBadges = function () { HM.sound.play('tap'); HM.paintBadges([cfg.id]); HM.openModal('badges'); };
     $('#open-settings').addEventListener('click', function () { HM.sound.play('tap'); HM.openModal('settings'); });
     $('#open-stamps').addEventListener('click', G.openStamps);
@@ -49,8 +47,9 @@
     G.fmt = cfg.fmt || function (v) { return String(v); };
     G.paintReady = function () {
       var st = HM.store.modeStats(cfg.id, curMode());
-      $('#best-label').innerHTML = (multi ? '<small>' + HM.esc(modeLabel(curMode())) + '</small> ' : '') + 'ベスト <b>' + (st.best === null ? '—' : HM.esc(G.fmt(st.best)) + cfg.unit) + '</b>';
-      $('#last-label').innerHTML = '前回 <b>' + (st.last ? HM.esc(G.fmt(st.last.score)) + cfg.unit : '—') + '</b>';
+      $('#best-label').innerHTML = '<span>' + (multi ? HM.esc(modeLabel(curMode())) + '・' : '') + 'ベスト</span><b>' + (st.best === null ? '—' : HM.esc(G.fmt(st.best)) + '<small>' + cfg.unit + '</small>') + '</b>';
+      $('#last-label').innerHTML = '<span>前回</span><b>' + (st.last ? HM.esc(G.fmt(st.last.score)) + '<small>' + cfg.unit + '</small>' : '—') + '</b>';
+      $('#plays-label').innerHTML = '<span>プレイ</span><b>' + HM.store.totalPlays(cfg.id) + '<small>回</small></b>';
       $('#badge-mini').textContent = HM.badgeGot(cfg.id) + '/' + HM.badgeTotal(cfg.id);
       if (cfg.onPaintReady) cfg.onPaintReady(G);
     };
@@ -65,9 +64,9 @@
     var tut = document.createElement('div');
     tut.className = 'tut'; tut.id = 'tut'; tut.hidden = true;
     tut.setAttribute('role', 'dialog'); tut.setAttribute('aria-modal', 'true');
-    tut.innerHTML = '<div class="tut-box"><div class="tut-head"><h2>あそびかた</h2><button class="btn small" id="tut-skip">とばす</button></div>' +
+    tut.innerHTML = '<div class="tut-box"><div class="tut-head"><h2>遊び方</h2><button class="btn small" id="tut-skip">閉じる</button></div>' +
       '<p class="tut-cap" id="tut-cap"></p><div class="tut-stage" id="tut-stage"></div>' +
-      '<div class="tut-actions" id="tut-actions" hidden><button class="btn" id="tut-again">もう一度 見る</button><button class="btn primary" id="tut-start">はじめる</button></div></div>';
+      '<div class="tut-actions" id="tut-actions" hidden><button class="btn" id="tut-again">もう一度見る</button><button class="btn primary" id="tut-start">プレイ</button></div></div>';
     document.body.appendChild(tut);
     G.tutAt = function (ms, fn) { tutTimers.push(setTimeout(fn, ms)); };
     function tutClear() { tutTimers.forEach(clearTimeout); tutTimers = []; if (cfg.onTutorialStop) cfg.onTutorialStop(); }
@@ -109,7 +108,7 @@
 
     /* ---------- 結果 ---------- */
     function diffHTML(now, before) {
-      if (before === null || before === undefined) return '<b>—</b><em>はじめて</em>';
+      if (before === null || before === undefined) return '<b>—</b><em>初記録</em>';
       var d = now - before;
       var cls = d > 0 ? 'up' : d < 0 ? 'down' : '';
       var arrow = d > 0 ? '▲+' + G.fmt(d) : d < 0 ? '▼' + G.fmt(d) : '±0';
@@ -130,11 +129,11 @@
       if (r.silent) return { cmp: cmp, fresh: fresh };
       var el = $('#scr-result');
       var series = HM.store.dailySeries(cfg.id, MODE, 14);
-      var h = '<div class="bar"><a class="iconbtn" href="' + HM.esc(HM.homeURL()) + '" aria-label="トップへ">' + HM.icon.back + '</a><h1>けっか</h1><button class="iconbtn" id="res-settings" aria-label="せってい">' + HM.icon.gear + '</button></div>';
-      h += '<div class="res-score" id="res-score"><div class="modetag">' + cfg.no + ' ' + HM.esc(cfg.title) + '</div>' +
+      var h = '<div class="bar"><h1>結果</h1><button class="iconbtn" id="res-settings" aria-label="設定">' + HM.icon.gear + '</button></div>';
+      h += '<div class="res-score" id="res-score"><div class="modetag">' + HM.esc(cfg.title) + (multi ? '・' + HM.esc(modeLabel(MODE)) : '') + '</div>' +
         '<div class="num" id="res-num">' + HM.esc(G.fmt(r.rec.score)) + '<small>' + cfg.unit + '</small></div>' +
         (r.subHTML || '') +
-        (cmp.isBest ? '<span class="newbest">ベスト こうしん！</span>' : cmp.firstTime ? '<span class="newbest">はじめての きろく</span>' : '') + '</div>';
+        (cmp.isBest ? '<span class="newbest">自己ベスト更新</span>' : cmp.firstTime ? '<span class="newbest">初記録</span>' : '') + '</div>';
       if (r.extraHTML) h += r.extraHTML;
       if (r.stats && r.stats.length) {
         h += '<div class="stats">' + r.stats.map(function (s) {
@@ -142,32 +141,33 @@
         }).join('') + '</div>';
       }
       h += '<div class="cmp" id="res-cmp">' +
-        '<div><span>これまでの ベスト</span>' + diffHTML(r.rec.score, cmp.prevBest) + '</div>' +
+        '<div><span>これまでのベスト</span>' + diffHTML(r.rec.score, cmp.prevBest) + '</div>' +
         '<div><span>前回</span>' + diffHTML(r.rec.score, cmp.prevLast ? cmp.prevLast.score : null) + '</div></div>';
       (r.notes || []).forEach(function (n) { h += '<div class="notice">' + HM.esc(n) + '</div>'; });
       if (fresh.length) {
-        h += '<div class="panel new-badges" id="new-badges"><h3>あたらしい バッジ！</h3><ul class="badge-list">' +
+        h += '<div class="panel new-badges" id="new-badges"><h3>実績を解除</h3><ul class="badge-list">' +
           fresh.map(function (b) { return HM.badgeItemHTML(b, true, true); }).join('') + '</ul></div>';
       }
-      h += '<div class="panel"><h3>この2週間（日ごとの いちばん いい きろく' + (multi ? '・' + HM.esc(modeLabel(MODE)) : '') + '）</h3><div id="res-graph">' + HM.sparkline(series, { label: '直近14日の記録' }) + '</div></div>';
+      h += '<div class="panel"><h3>直近14日（日ごとのベスト' + (multi ? '・' + HM.esc(modeLabel(MODE)) : '') + '）</h3><div id="res-graph">' + HM.sparkline(series, { label: '直近14日の記録' }) + '</div></div>';
       var newStamp = !hadStamp;
       h += '<div class="panel stamp-row"><span class="stamp-big' + (newStamp ? ' anim' : '') + '">' + HM.stampSVG(HM.parseDate(HM.today()).d) + '</span>' +
-        '<div><p>' + (newStamp ? 'きょうの スタンプを おしました！' : 'きょうの スタンプは おしてあります') + '</p>' +
-        '<p style="font-size:15px;color:var(--ink-2)">れんぞく ' + HM.store.streak() + '日・バッジ ' + HM.badgeGot(cfg.id) + '/' + HM.badgeTotal(cfg.id) + '</p>' +
-        '<div class="row-btns"><button class="btn small" id="res-stamps">スタンプカード</button><button class="btn small" id="res-badges">バッジ</button></div></div></div>';
-      var lines = [HM.TITLE + ' ' + cfg.no + ' ' + cfg.title].concat(r.shareLines || []);
-      if (cmp.isBest) lines.push('🎉 じこベスト こうしん！' + (multi ? '（' + modeLabel(MODE) + '）' : ''));
+        '<div><p>' + (newStamp ? '今日のスタンプを押しました' : '今日のスタンプは押してあります') + '</p>' +
+        '<p class="muted">連続 ' + HM.store.streak() + '日・実績 ' + HM.badgeGot(cfg.id) + '/' + HM.badgeTotal(cfg.id) + '</p>' +
+        '<div class="row-btns"><button class="btn small" id="res-stamps">スタンプ</button><button class="btn small" id="res-badges">実績</button></div></div></div>';
+      var lines = [cfg.title + (multi ? '（' + modeLabel(MODE) + '）' : '')].concat(r.shareLines || []);
+      if (cmp.isBest) lines.push('自己ベスト更新' + (multi ? '（' + modeLabel(MODE) + '）' : ''));
       var u = HM.selfURL(); if (u) lines.push(u);
       var shareText = lines.join('\n');
-      h += '<div class="panel"><h3>けっかを おくる</h3>' + HM.shareBlockHTML(shareText) + '</div>';
-      h += '<div class="res-links"><button class="btn" id="res-ready">はじめの 画面</button>' +
-        '<a class="btn" href="' + HM.esc(HM.homeURL()) + '">ほかの ゲーム</a></div>';
+      h += '<div class="panel"><h3>結果を共有</h3>' + HM.shareBlockHTML(shareText) + '</div>';
+      h += '<div class="res-links"><button class="btn" id="res-ready">タイトルへ</button>' +
+        '<button class="btn" id="res-records">記録</button></div>';
       h += '<div class="again-bar"><button class="btn primary wide" id="again">もう一回</button></div>';
       el.innerHTML = h;
       resAt = Date.now();
       HM.bindShare(shareText);
       $('#res-stamps').addEventListener('click', G.openStamps);
       $('#res-badges').addEventListener('click', G.openBadges);
+      $('#res-records').addEventListener('click', G.openRecords);
       $('#res-settings').addEventListener('click', function () { HM.openModal('settings'); });
       $('#again').addEventListener('click', function () { G.start(); });
       $('#res-ready').addEventListener('click', function () { G.paintReady(); G.show('scr-ready'); });

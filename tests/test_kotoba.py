@@ -1,6 +1,5 @@
-"""③ ことばつなぎの通しテスト（Playwright / python）
-使い方:  python3 tests/test_kotoba.py [--no-shots] [名前の一部]
-top（＝choi-asobi）・ほかのゲームと 同じ親フォルダに並べて置くこと。"""
+"""縛りしりとり（ことばつなぎ）の通しテスト（Playwright / python）
+使い方:  python3 tests/test_kotoba.py [--no-shots] [名前の一部]"""
 import json
 import os
 import subprocess
@@ -9,8 +8,9 @@ import time
 
 from playwright.sync_api import sync_playwright
 from helpers import (BROKEN, NO_STORAGE, check, new_page, no_overflow, pwa_checks,
-                     shot, start_server, stored)
+                     shot, start_server, stored, common_checks)
 import helpers
+helpers.KEY = "kotoba-tsunagi.v2"
 
 R = "kotoba-tsunagi/"
 QUIET = {"tutorial": {"kotoba": True}, "settings": {"se": False, "bgm": False}}
@@ -87,11 +87,19 @@ def test_wordlist(browser, base):
     check("3000語 いじょう（ちがう語）", info["total"] >= 3000, info["total"])
     check("ひらがな（と ー）だけ", not info["bad"], info["bad"][:10])
     check("同じ なかまの中で 重複なし", not info["dupIn"], info["dupIn"][:10])
-    check("カテゴリ 15こ・どれも 40語 いじょう", len(info["cats"]) == 15 and min(info["cats"].values()) >= 40, info["cats"])
+    check("カテゴリ 17こ（社会・経済／教養・文化を追加）・どれも 40語 いじょう", len(info["cats"]) == 17 and min(info["cats"].values()) >= 40, info["cats"])
     check("おもな カテゴリは 100語 いじょう（たべもの・どうぶつ・どうぐ・ばしょ・しごと・あそび・ふく・くらし・しぜん・しょくぶつ）",
           all(info["cats"][k] >= 100 for k in ("tabemono", "doubutsu", "dougu", "basho", "shigoto", "asobi", "fuku", "kurashi", "shizen", "shokubutsu")))
     ng = pg.evaluate("['ばか','うんこ','おなら','しね','くそ','きちがい'].filter(function(w){ return __kotoba.DICT[w]; })")
     check("下品な語・さべつ語が ない（ぬきとり）", not ng, ng)
+    gr = pg.evaluate("'いただきます ごちそうさま ありがとう ごめんなさい おはよう こんにちは こんばんは おやすみ さようなら ばいばい ただいま おかえり いってきます いってらっしゃい おめでとう よろしく すみません どういたしまして はじめまして'.split(' ').filter(function(w){ return __kotoba.DICT[w]; })")
+    check("あいさつの19語は外した", not gr, gr)
+    ad = pg.evaluate("['けいざい','けいやく','ばんしゃく','いちごいちえ','ねまわし','てつがく'].map(function(w){ return (__kotoba.DICT[w]||[]).join(',') + ':' + __kotoba.disp(w); })")
+    check("大人の言葉（社会・教養）を追加・漢字表記", ad == ["shakai:経済", "shakai:契約", "kyouyou:晩酌", "kyouyou:一期一会", "kyouyou:根回し", "kyouyou:哲学"], ad)
+    hy = pg.evaluate("['りんご','ごりら','きしゃ','やぎ','こーひー','だいこん','すいか','みかん'].map(__kotoba.disp)")
+    check("表記：漢字・カタカナ・ひらがな（大根・ゴリラ・汽車・ヤギ・コーヒー・スイカ・みかん）", hy == ["りんご", "ゴリラ", "汽車", "ヤギ", "コーヒー", "大根", "スイカ", "みかん"], hy)
+    cov = pg.evaluate("(function(){ var n=0; __kotoba.ALL.forEach(function(w){ if(__kotoba.disp(w)!==w) n++; }); return [n, __kotoba.ALL.length]; })()")
+    check("表記つきの語が 9割以上（%d / %d）" % tuple(cov), cov[0] >= cov[1] * 0.9, cov)
     # どの字からでも はじめられる（ふつうの字）
     heads = pg.evaluate("'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわ'.split('').filter(function(h){ return __kotoba.candidates([h], [], {}).length < 5; })")
     check("清音の どの字からでも 5語 いじょう ある", not heads, heads)
@@ -134,12 +142,12 @@ def test_cpu(browser, base):
     pg.evaluate("__kotoba.stuckCPU()")
     pg.evaluate("__kotoba.say(__kotoba.answer())")
     pg.wait_for_selector("#end:not([hidden])")
-    check("CPU が つまったら あなたの かち（演出）", pg.get_attribute("#end", "data-kind") == "win" and "かち" in pg.inner_text("#end") and st(pg)["win"])
+    check("CPU が つまったら あなたの かち（演出）", pg.get_attribute("#end", "data-kind") == "win" and "勝ち" in pg.inner_text("#end") and st(pg)["win"])
     pg.click("#to-result")
     pg.wait_for_timeout(550)  # 結果が出た直後の タップは むし（連打よけ）
     pg.wait_for_selector("#scr-result:not([hidden])")
     pg.wait_for_timeout(550)  # 結果が出た直後の タップは むし（連打よけ）
-    check("結果に「CPUに かち」・バッジ「CPUが こまった」", "かち" in pg.inner_text("#res-score") and pg.locator('#new-badges [data-badge="win"]').count() == 1)
+    check("結果に「CPU に勝利」・実績「初勝利」", "勝利" in pg.inner_text("#res-score") and pg.locator('#new-badges [data-badge="win"]').count() == 1)
     ctx.close()
 
 
@@ -149,9 +157,9 @@ def test_play(browser, base):
     pg.goto(base + R)
     check("最初の1回は お手本が出る", pg.is_visible("#tut"))
     pg.wait_for_selector("#tut-actions:not([hidden])", timeout=15000)
-    check("お手本：電車が のびる", pg.is_visible("#tk-car"))
+    check("遊び方：列が のびる", pg.is_visible("#tk-car"))
     pg.click("#tut-skip")
-    check("はじめの画面：むずかしさ・ゆるい/きびしい・濁点の きまり（初期 ふつう・ゆるい・ゆるい）",
+    check("タイトル画面：難易度・審議/厳格・濁点の きまり（初期 中級・審議・寛容）",
           pg.get_attribute('[data-k="diff"][data-v="normal"]', "aria-pressed") == "true" and pg.get_attribute('[data-k="rule"][data-v="loose"]', "aria-pressed") == "true"
           and pg.get_attribute('[data-k="daku"][data-v="loose"]', "aria-pressed") == "true")
     begin(pg)
@@ -171,7 +179,7 @@ def test_play(browser, base):
     # はじめの字が ちがう → やりなおし
     pg.evaluate("__kotoba.forceNow(['free'])")
     type_word(pg, "ぬぬぬぬ" if "ぬ" not in s["opts"] else "ややや")
-    check("はじめの字が ちがう → まけずに メッセージ", not st(pg)["over"] and "から はじめてね" in pg.inner_text("#msg"))
+    check("はじめの字が ちがう → 負けずに メッセージ", not st(pg)["over"] and "で始まる言葉を" in pg.inner_text("#msg"))
     # 小さい字で おわる ことば
     pg.evaluate("__kotoba.setPrev('きしゃ'); __kotoba.forceNow(['free'])")
     check("前の ことばが「きしゃ」→「や」から", st(pg)["opts"] == ["や"] and pg.inner_text("#next-ch") == "や")
@@ -188,16 +196,16 @@ def test_play(browser, base):
     # 時間切れ
     pg.evaluate("__kotoba.setTime(14.9)")
     pg.wait_for_selector("#end:not([hidden])", timeout=3000)
-    check("時間切れで まけ（理由・お手本の ことば）", st(pg)["lose"] == "time" and "じかん ぎれ" in pg.inner_text("#end") and "なら OK" in pg.inner_text("#end-hint"))
+    check("時間切れで 負け（理由・使えた言葉の例）", st(pg)["lose"] == "time" and "時間切れ" in pg.inner_text("#end") and "が使えた" in pg.inner_text("#end-hint"))
     shot(pg, "kotoba-lose.png")
     pg.click("#to-result")
     pg.wait_for_timeout(550)  # 結果が出た直後の タップは むし（連打よけ）
     pg.wait_for_selector("#scr-result:not([hidden])")
     pg.wait_for_timeout(550)  # 結果が出た直後の タップは むし（連打よけ）
     chain = pg.locator("#chain .car")
-    check("結果：つないだ 言葉の列（%d こ）を 見返せる" % chain.count(), chain.count() == len(st(pg)["chain"]) and "やぎ" in pg.inner_text("#chain") and "きしゃ" in pg.inner_text("#chain"))
-    check("結果：5ターン・いちばん ながい ことば・共有文", pg.inner_text("#res-num").startswith("5") and "ターン つないだ" in pg.inner_text("#share-text") and "いちばん ながい" in pg.inner_text("#share-text"))
-    check("バッジ「5ターン」", pg.locator('#new-badges [data-badge="k5"]').count() == 1)
+    check("結果：つないだ 言葉の列（%d 語）を 表記＋読みで 見返せる" % chain.count(), chain.count() == len(st(pg)["chain"]) and "ヤギ" in pg.inner_text("#chain") and "やぎ" in pg.inner_text("#chain") and "汽車" in pg.inner_text("#chain"))
+    check("結果：5ターン・最長の言葉・共有文", pg.inner_text("#res-num").startswith("5") and "ターン つないだ" in pg.inner_text("#share-text") and "最長の言葉" in pg.inner_text("#share-text"))
+    check("実績「5ターン」", pg.locator('#new-badges [data-badge="k5"]').count() == 1)
     pg.evaluate("document.querySelector('#chain').scrollIntoView({block:'start'}); window.scrollBy(0, -70)")
     pg.wait_for_timeout(200)
     shot(pg, "kotoba-result-chain.png")
@@ -206,7 +214,7 @@ def test_play(browser, base):
     pg.click("#again")
     check("もう一回で すぐ はじまる", pg.is_visible("#scr-play") and st(pg)["turns"] == 0 and not st(pg)["over"])
     pg.click("#quit")
-    check("やめると はじめの画面（ベスト 5ターン）", pg.is_visible("#scr-ready") and "5ターン" in pg.inner_text("#best-label"))
+    check("中断すると タイトル画面（ベスト 5ターン）", pg.is_visible("#scr-ready") and "5ターン" in pg.inner_text("#best-label"))
     ctx.close()
 
 
@@ -242,21 +250,21 @@ def test_modes(browser, base):
     # ゆるい：リストに ない ことば → しんぎちゅう
     pg.evaluate("__kotoba.setPrev('たこ'); __kotoba.forceNow(['free'])")
     type_word(pg, "こぴょぴょ")
-    check("ゆるい：リストに ない → 「しんぎちゅう…」・時間が とまる", pg.is_visible("#judge") and "しんぎちゅう" in pg.inner_text("#judge") and st(pg)["paused"])
+    check("審議：辞書に ない → 「審議中」・時間が とまる", pg.is_visible("#judge") and "審議中" in pg.inner_text("#judge") and st(pg)["paused"])
     t0 = st(pg)["t"]
     pg.wait_for_timeout(400)
     check("しんぎ中は 時間が すすまない", abs(st(pg)["t"] - t0) < 0.01)
     shot(pg, "kotoba-judge.png")
     pg.click("#judge-no")
-    check("「やめて 入れなおす」→ まだ あなたの ばん", not pg.is_visible("#judge") and st(pg)["phase"] == "you" and st(pg)["turns"] == 0)
+    check("「入力し直す」→ まだ あなたの番", not pg.is_visible("#judge") and st(pg)["phase"] == "you" and st(pg)["turns"] == 0)
     type_word(pg, "こぴょぴょ")
     pg.click("#judge-ok")
     my_turn(pg)
-    check("「つかう」→ 受け入れて つながる（点線の 車両）", st(pg)["turns"] == 1 and pg.locator("#rail .car.unk").count() == 1)
+    check("「使う」→ 受け入れて つながる（点線の札）", st(pg)["turns"] == 1 and pg.locator("#rail .car.unk").count() == 1)
     pg.click("#quit")
     begin(pg, diff="hard", rule="strict")
     s = st(pg)
-    check("むずかしい：10びょう・しばり 2つ（ちがう しゅるい）", s["time"] == 10 and len(s["shibari"]) == 2 and len(set(x.split(":")[0][:3] for x in s["shibari"])) == 2, s["shibari"])
+    check("上級：8秒・縛り 2つ（ちがう種類）", s["time"] == 8 and len(s["shibari"]) == 2 and len(set(x.split(":")[0][:3] for x in s["shibari"])) == 2, s["shibari"])
     pg.evaluate("__kotoba.setPrev('たこ'); __kotoba.forceNow(['free'])")
     type_word(pg, "こぴょぴょ")
     pg.wait_for_selector("#end:not([hidden])", timeout=3000)
@@ -269,7 +277,7 @@ def test_modes(browser, base):
     pg.evaluate("__kotoba.setPrev('りんご'); __kotoba.forceNow(['free'])")
     check("濁点 きっちり：「りんご」→「ご」だけ", st(pg)["opts"] == ["ご"])
     type_word(pg, "こあら")
-    check("きっちり：「こ」からは やりなおし", "から はじめてね" in pg.inner_text("#msg") and not st(pg)["over"])
+    check("厳密：「こ」からは やりなおし", "で始まる言葉を" in pg.inner_text("#msg") and not st(pg)["over"])
     d = stored(pg)["games"]["kotoba"]["extra"]
     check("えらんだ 設定を 保存", d.get("diff") == "hard" and d.get("rule") == "strict" and d.get("daku") == "exact", d)
     ctx.close()
@@ -348,7 +356,8 @@ def test_settings_pwa(browser, base):
     check("色の見分けサポート：保存・html.cvd", stored(pg)["settings"]["cvd"] is True and pg.evaluate("document.documentElement.classList.contains('cvd')"))
     pg.click("#settings [data-close]")
     pwa_checks(pg, R)
-    check("トップへの リンク（../choi-asobi/）", pg.get_attribute("#home-link", "href") == "../choi-asobi/")
+    check("トップへのリンクがない", pg.locator("#home-link").count() == 0)
+    common_checks(pg, "縛りしりとり")
     ctx.close()
 
 
@@ -371,15 +380,15 @@ def test_records_by_diff(browser, base):
     lose_now(pg)
     pg.click("#to-result")
     pg.wait_for_selector("#scr-result:not([hidden])")
-    check("結果の グラフ見出しに むずかしさ", "かんたん" in pg.inner_text("#scr-result .panel h3 >> nth=-1") or "かんたん" in pg.inner_text("#scr-result"))
+    check("結果の グラフ見出しに 難易度", "初級" in pg.inner_text("#scr-result"))
     share = pg.inner_text("#share-text")
-    check("共有文：むずかしさ（かんたん）と ベスト", "（かんたん）" in share, share)
+    check("共有文：難易度（初級）", "（初級）" in share, share)
     pg.wait_for_timeout(550)
     pg.click("#res-ready")
-    check("はじめの画面：かんたんの ベスト 2ターン", "かんたん" in pg.inner_text("#best-label") and "2ターン" in pg.inner_text("#best-label"), pg.inner_text("#best-label"))
+    check("タイトル画面：初級の ベスト 2ターン", "初級" in pg.inner_text("#best-label") and "2ターン" in pg.inner_text("#best-label"), pg.inner_text("#best-label"))
     # ふつうに かえると ふつうの 記録（まだ なし）
     pg.click('#kt-opts [data-k="diff"][data-v="normal"]')
-    check("ふつうに かえると ベスト —", "ふつう" in pg.inner_text("#best-label") and "—" in pg.inner_text("#best-label"), pg.inner_text("#best-label"))
+    check("中級に かえると ベスト —", "中級" in pg.inner_text("#best-label") and "—" in pg.inner_text("#best-label"), pg.inner_text("#best-label"))
     # ふつう：0ターンで まけ → （おわりの まどの うらの）「やめる」でも 記録は のこす
     begin(pg)
     lose_now(pg)
@@ -395,13 +404,9 @@ def test_records_by_diff(browser, base):
     check("とちゅうで やめたら 記録しない", stored(pg)["games"]["kotoba"]["modes"]["normal"]["plays"] == 1)
     pg.click("#open-records")
     check("きろく：3つの むずかしさ（グラフ 3つ）", pg.locator("#records .rec-panel").count() == 3 and pg.locator("#records .spark").count() == 3)
+    stt = pg.inner_text("#kt-stats").replace("\t", "").replace("\n", "")
+    check("記録：通算の統計（勝率・つないだ言葉・最長の言葉）", "勝率（初級）" in stt and "通算でつないだ言葉2語" in stt and "最長の言葉" in stt, stt)
     pg.click("#records [data-close]")
-    # トップの カード：えらんでいる むずかしさ（ふつう）の ベスト
-    pg.goto(base + "choi-asobi/")
-    card = pg.inner_text('a[data-game="kotoba"]')
-    check("トップ：③は えらんでいる むずかしさの ベスト（むずかしさは 下の 小さい 字）", "ふつう・" in card and "ベスト 0ターン" in card, card)
-    pg.click("#open-records")
-    check("トップの きろく：③は 3つ", pg.locator('#records .rec-panel[data-game="kotoba"]').count() == 3)
     ctx.close()
     # 入力の ゆれ（全角の 波ダッシュは NFKC で ~ に なる）
     ctx, pg = new_page(browser, base, storage=json.dumps(QUIET))
@@ -411,21 +416,27 @@ def test_records_by_diff(browser, base):
 
 
 def test_migrate_old_records(browser, base):
-    print("[11] むかしの 記録（むずかしさが まざった normal）を わける")
+    print("[11] hima.v1 からの引き継ぎ（むずかしさが まざった normal を わける）")
     hist = [{"score": 3, "d": "2026-12-10", "diff": "easy"}, {"score": 7, "d": "2026-12-11", "diff": "normal"},
             {"score": 1, "d": "2026-12-11", "diff": "hard"}, {"score": 5, "d": "2026-12-12", "diff": "easy"}]
     old = {"tutorial": {"kotoba": True}, "settings": {"se": False, "bgm": False},
            "games": {"kotoba": {"modes": {"normal": {"best": 9, "plays": 6, "last": hist[-1], "history": hist,
                                                      "daily": {"2026-12-01": 9, "2026-12-10": 3, "2026-12-11": 7, "2026-12-12": 5}}},
-                                "extra": {"diff": "easy"}}}}
-    ctx, pg = new_page(browser, base, storage=json.dumps(old), init="HM_FAKE=1")
+                                "extra": {"diff": "easy"}}, "tower": {"modes": {"normal": {"best": 3}}}},
+           "stamps": {"2026-12-12": ["tower", "kotoba"], "2026-12-01": ["tower"]}, "badges": {"kotoba": {"k5": "2026-12-12"}, "tower": {"t10": "2026-12-01"}}}
+    ctx, pg = new_page(browser, base, legacy=json.dumps(old), init="HM_FAKE=1")
     pg.goto(base + R)
     m = pg.evaluate("({e: HM.store.modeStats('kotoba','easy'), n: HM.store.modeStats('kotoba','normal'), h: HM.store.modeStats('kotoba','hard')})")
-    check("かんたん：ベスト5・2回・前回5", m["e"]["best"] == 5 and m["e"]["plays"] == 2 and m["e"]["last"]["score"] == 5, m["e"])
-    check("むずかしい：ベスト1・1回", m["h"]["best"] == 1 and m["h"]["plays"] == 1)
-    check("ふつう：ベスト9（履歴に ない 古い ベスト）・のこりの 回数", m["n"]["best"] == 9 and m["n"]["plays"] == 3 and m["n"]["daily"].get("2026-12-01") == 9, m["n"])
-    check("日ごと：12/10 と 12/12 は かんたんへ", m["e"]["daily"] == {"2026-12-10": 3, "2026-12-12": 5} and "2026-12-10" not in m["n"]["daily"], (m["e"]["daily"], m["n"]["daily"]))
-    check("はじめの画面：かんたんの ベスト 5", "5ターン" in pg.inner_text("#best-label"))
+    d = stored(pg)
+    check("引き継ぎ：このゲームの分だけ（記録・実績・スタンプ）", list(d["games"].keys()) == ["kotoba"] and d["badges"] == {"kotoba": {"k5": "2026-12-12"}}
+          and d["stamps"] == {"2026-12-12": ["kotoba"]} and d["from"] == "hima.v1", d)
+    check("hima.v1 は残す", stored(pg, "hima.v1")["games"]["tower"]["modes"]["normal"]["best"] == 3)
+    check("初級：ベスト5・2回・前回5", m["e"]["best"] == 5 and m["e"]["plays"] == 2 and m["e"]["last"]["score"] == 5, m["e"])
+    check("上級：ベスト1・1回", m["h"]["best"] == 1 and m["h"]["plays"] == 1)
+    check("中級：ベスト9（履歴に ない 古い ベスト）・のこりの 回数", m["n"]["best"] == 9 and m["n"]["plays"] == 3 and m["n"]["daily"].get("2026-12-01") == 9, m["n"])
+    check("日ごと：12/10 と 12/12 は 初級へ", m["e"]["daily"] == {"2026-12-10": 3, "2026-12-12": 5} and "2026-12-10" not in m["n"]["daily"], (m["e"]["daily"], m["n"]["daily"]))
+    check("タイトル画面：初級の ベスト 5", "5ターン" in pg.inner_text("#best-label"))
+    shot(pg, "kotoba-start.png")
     # 2回 読みこんでも かわらない
     pg.evaluate("HM.store.save(); HM.store.reload()")
     m2 = pg.evaluate("HM.store.modeStats('kotoba','easy').plays")
@@ -433,11 +444,26 @@ def test_migrate_old_records(browser, base):
     ctx.close()
 
 
+def test_landscape(browser, base):
+    print("[12] 横向き（844×390）・キーボードが出た高さ（844×250）でも 入力欄が はみ出さない")
+    for w, h in ((844, 390), (844, 250), (667, 375)):
+        ctx, pg = new_page(browser, base, width=w, height=h, storage=json.dumps(QUIET))
+        pg.goto(base + R)
+        begin(pg, diff="hard")
+        boxes = pg.evaluate("""Array.from(document.querySelectorAll('#word, #send, #next-ch')).map(function(e){ var r=e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })""")
+        inside = all(b[0] >= 0 and b[2] <= w + 0.5 and b[1] >= 0 and b[3] <= h + 0.5 for b in boxes)
+        vis = pg.evaluate("(function(){ var r=document.querySelector('#word').getBoundingClientRect(); var e=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return e && e.id; })()")
+        check("横 %d×%d：入力欄・決定・始まりの字が 画面内（入力欄が 押せる）" % (w, h), inside and vis == "word" and no_overflow(pg), (boxes, vis))
+        if (w, h) == (844, 390):
+            shot(pg, "kotoba-play-landscape.png")
+        ctx.close()
+
+
 def main():
     srv, base = start_server()
     t0 = time.time()
     only = [a for a in sys.argv[1:] if not a.startswith("--")]
-    tests = [test_rules, test_wordlist, test_cpu, test_play, test_lose_rules_in_play, test_modes, test_broken_storage, test_widths, test_settings_pwa, test_records_by_diff, test_migrate_old_records]
+    tests = [test_rules, test_wordlist, test_cpu, test_play, test_lose_rules_in_play, test_modes, test_broken_storage, test_widths, test_settings_pwa, test_records_by_diff, test_migrate_old_records, test_landscape]
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for t in tests:
