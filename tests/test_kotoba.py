@@ -96,8 +96,23 @@ def test_wordlist(browser, base):
     check("あいさつの19語は外した", not gr, gr)
     ad = pg.evaluate("['けいざい','けいやく','ばんしゃく','いちごいちえ','ねまわし','てつがく'].map(function(w){ return (__kotoba.DICT[w]||[]).join(',') + ':' + __kotoba.disp(w); })")
     check("大人の言葉（社会・教養）を追加・漢字表記", ad == ["shakai:経済", "shakai:契約", "kyouyou:晩酌", "kyouyou:一期一会", "kyouyou:根回し", "kyouyou:哲学"], ad)
-    hy = pg.evaluate("['りんご','ごりら','きしゃ','やぎ','こーひー','だいこん','すいか','みかん'].map(__kotoba.disp)")
-    check("表記：漢字・カタカナ・ひらがな（大根・ゴリラ・汽車・ヤギ・コーヒー・スイカ・みかん）", hy == ["りんご", "ゴリラ", "汽車", "ヤギ", "コーヒー", "大根", "スイカ", "みかん"], hy)
+    hy = pg.evaluate("['りんご','ごりら','でんしゃ','やぎ','こーひー','だいこん','すいか','みかん','あご','いちょう'].map(__kotoba.disp)")
+    check("表記：漢字・カタカナ・ひらがな（大根・ゴリラ・電車・ヤギ・コーヒー・スイカ・みかん・顎・イチョウ）",
+          hy == ["りんご", "ゴリラ", "電車", "ヤギ", "コーヒー", "大根", "スイカ", "みかん", "顎", "イチョウ"], hy)
+    hr = pg.evaluate("['あめ','はし','きしゃ','もも','たこ','かき','さけ','ひ','おーい'].filter(function(w){ return __kotoba.disp(w) !== w; })")
+    check("意味が分かれる語（あめ＝雨/飴・はし＝橋/箸・きしゃ・もも・たこ・かき・さけ…）は ひらがな表示", not hr, hr)
+    # 表記の 機械検査そのものが まちがいを 見つけるか（build_words.py の check_hyouki を 取りだして 使う）
+    import ast
+    src = open(tool, encoding="utf-8").read()
+    mod = ast.parse(src)
+    keep = [n for n in mod.body if (isinstance(n, ast.FunctionDef) and n.name in ("kata", "hira", "check_hyouki"))
+            or (isinstance(n, ast.Assign) and any(getattr(t, "id", "") in ("KANJI", "HY_OK") for t in n.targets)) or isinstance(n, ast.Import)]
+    ns = {}
+    exec(compile(ast.Module(body=keep, type_ignores=[]), tool, "exec"), ns)
+    bad = {"だいこん": "大根x", "ごりら": "ゴリラー", "しょくぱん": "食パソ", "にんじん": "人蔘か", "たまねぎ": "玉ねぎ", "やぎ": "ヤギ", "あめ": "雨", "いぬ": "犬猫鼠"}
+    found = ns["check_hyouki"](bad, {"あめ": ["tabemono", "shizen"]}, set())
+    hit = sorted(set(w for e in found for w in bad if repr(w) in e))
+    check("表記の 機械検査：読みと無関係な字・カタカナの不一致・2カテゴリで意味が分かれる語を 見つける", hit == sorted(["だいこん", "ごりら", "しょくぱん", "にんじん", "あめ", "いぬ"]), (hit, found))
     cov = pg.evaluate("(function(){ var n=0; __kotoba.ALL.forEach(function(w){ if(__kotoba.disp(w)!==w) n++; }); return [n, __kotoba.ALL.length]; })()")
     check("表記つきの語が 9割以上（%d / %d）" % tuple(cov), cov[0] >= cov[1] * 0.9, cov)
     # どの字からでも はじめられる（ふつうの字）
@@ -181,8 +196,8 @@ def test_play(browser, base):
     type_word(pg, "ぬぬぬぬ" if "ぬ" not in s["opts"] else "ややや")
     check("はじめの字が ちがう → 負けずに メッセージ", not st(pg)["over"] and "で始まる言葉を" in pg.inner_text("#msg"))
     # 小さい字で おわる ことば
-    pg.evaluate("__kotoba.setPrev('きしゃ'); __kotoba.forceNow(['free'])")
-    check("前の ことばが「きしゃ」→「や」から", st(pg)["opts"] == ["や"] and pg.inner_text("#next-ch") == "や")
+    pg.evaluate("__kotoba.setPrev('でんしゃ'); __kotoba.forceNow(['free'])")
+    check("前の ことばが「でんしゃ」→「や」から", st(pg)["opts"] == ["や"] and pg.inner_text("#next-ch") == "や")
     type_word(pg, "やぎ")
     my_turn(pg)
     check("「やぎ」で つながる", st(pg)["turns"] == 2)
@@ -203,7 +218,7 @@ def test_play(browser, base):
     pg.wait_for_selector("#scr-result:not([hidden])")
     pg.wait_for_timeout(550)  # 結果が出た直後の タップは むし（連打よけ）
     chain = pg.locator("#chain .car")
-    check("結果：つないだ 言葉の列（%d 語）を 表記＋読みで 見返せる" % chain.count(), chain.count() == len(st(pg)["chain"]) and "ヤギ" in pg.inner_text("#chain") and "やぎ" in pg.inner_text("#chain") and "汽車" in pg.inner_text("#chain"))
+    check("結果：つないだ 言葉の列（%d 語）を 表記＋読みで 見返せる" % chain.count(), chain.count() == len(st(pg)["chain"]) and "ヤギ" in pg.inner_text("#chain") and "やぎ" in pg.inner_text("#chain") and "電車" in pg.inner_text("#chain"))
     check("結果：5ターン・最長の言葉・共有文", pg.inner_text("#res-num").startswith("5") and "ターン つないだ" in pg.inner_text("#share-text") and "最長の言葉" in pg.inner_text("#share-text"))
     check("実績「5ターン」", pg.locator('#new-badges [data-badge="k5"]').count() == 1)
     pg.evaluate("document.querySelector('#chain').scrollIntoView({block:'start'}); window.scrollBy(0, -70)")
