@@ -129,6 +129,8 @@
     tutorial: tutorial,
     onStart: start,
     onPaintReady: paintOptions,
+    modes: [{ id: 'easy', label: 'かんたん' }, { id: 'normal', label: 'ふつう' }, { id: 'hard', label: 'むずかしい' }], // 記録は むずかしさ別
+    mode: function () { return opts().diff; },
     badgeOK: function (id, rec) {
       switch (id) {
         case 'k5': return rec.score >= 5;
@@ -175,7 +177,7 @@
         if (!b) return;
         HM.sound.play('tap');
         HM.store.setExtra('kotoba', b.getAttribute('data-k'), b.getAttribute('data-v'));
-        paintOptions();
+        G.paintReady(); // ベスト・前回も えらんだ むずかしさの ものに
       });
     }
     function seg(k, title, items, note) {
@@ -449,6 +451,8 @@
   });
   $('#quit').addEventListener('click', function () {
     stopAll();
+    // おわった あとに「やめる」：記録・スタンプは のこす（けっかは 見せない）
+    if (S && S.phase === 'end' && !S.recorded) finish(true);
     if (S) S.over = true;
     HM.sound.bgmStop();
     G.paintReady(); G.show('scr-ready');
@@ -456,7 +460,9 @@
   $('#to-result').addEventListener('click', finish);
 
   /* ---------- 結果 ---------- */
-  function finish() {
+  function finish(silent) {
+    if (!S || S.recorded) return;
+    S.recorded = true;
     var lw = longest();
     var rec = { score: S.turns, diff: S.o.diff, win: !!S.win, longest: lw.length, cats: Object.keys(S.catsUsed).length, rule: S.o.rule };
     var chainH = '<div class="panel chain-panel"><h3>つないだ ことば（' + S.chain.length + 'こ）</h3><ol class="chain" id="chain">' +
@@ -467,7 +473,7 @@
       '<p class="chain-end">' + (S.win ? '🏁 CPU が つまって あなたの かち！' : '✖ ' + HM.esc($('#end-why').textContent)) + '</p></div>';
     var train = new Array(Math.min(S.turns, 12) + 1).join('🚃');
     G.finish({
-      rec: rec,
+      rec: rec, mode: S.o.diff, silent: silent === true,
       subHTML: '<div class="sub-m">' + C.DIFFS[S.o.diff].label + '・' + (S.strict ? 'きびしい' : 'ゆるい') + (S.win ? '・<b>CPUに かち！</b>' : '') + '</div>',
       extraHTML: chainH,
       stats: [['<span class="lw">' + (lw ? HM.esc(lw) : '—') + '</span>', 'ながい ことば', 'res-long'], [rec.cats + '<small>しゅ</small>', 'なかまの しゅるい', 'res-cats'], [(S.win ? 'かち' : 'まけ'), 'しょうぶ', 'res-win']],

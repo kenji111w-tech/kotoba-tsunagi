@@ -352,11 +352,92 @@ def test_settings_pwa(browser, base):
     ctx.close()
 
 
+def lose_now(pg):
+    """いま すぐ まける（時間切れ）"""
+    pg.evaluate("__kotoba.setTime(99)")
+    pg.wait_for_selector("#end:not([hidden])", timeout=3000)
+
+
+def test_records_by_diff(browser, base):
+    print("[10] 記録は むずかしさ別（ベスト・前回・グラフ・共有文・トップ）・おわった後の「やめる」・入力の ゆれ")
+    ctx, pg = new_page(browser, base, storage=json.dumps(QUIET))
+    pg.goto(base + R)
+    # かんたん：2ターン
+    begin(pg, diff="easy")
+    for _ in range(2):
+        my_turn(pg)
+        pg.evaluate("__kotoba.say(__kotoba.answer())")
+    my_turn(pg)
+    lose_now(pg)
+    pg.click("#to-result")
+    pg.wait_for_selector("#scr-result:not([hidden])")
+    check("結果の グラフ見出しに むずかしさ", "かんたん" in pg.inner_text("#scr-result .panel h3 >> nth=-1") or "かんたん" in pg.inner_text("#scr-result"))
+    share = pg.inner_text("#share-text")
+    check("共有文：むずかしさ（かんたん）と ベスト", "（かんたん）" in share, share)
+    pg.wait_for_timeout(550)
+    pg.click("#res-ready")
+    check("はじめの画面：かんたんの ベスト 2ターン", "かんたん" in pg.inner_text("#best-label") and "2ターン" in pg.inner_text("#best-label"), pg.inner_text("#best-label"))
+    # ふつうに かえると ふつうの 記録（まだ なし）
+    pg.click('#kt-opts [data-k="diff"][data-v="normal"]')
+    check("ふつうに かえると ベスト —", "ふつう" in pg.inner_text("#best-label") and "—" in pg.inner_text("#best-label"), pg.inner_text("#best-label"))
+    # ふつう：0ターンで まけ → （おわりの まどの うらの）「やめる」でも 記録は のこす
+    begin(pg)
+    lose_now(pg)
+    pg.evaluate("document.querySelector('#quit').click()")
+    d = stored(pg)["games"]["kotoba"]["modes"]
+    check("おわった後に「やめる」でも 記録・スタンプが のこる", d["normal"]["plays"] == 1 and d["normal"]["best"] == 0
+          and "kotoba" in stored(pg)["stamps"][pg.evaluate("HM.today()")] and pg.is_visible("#scr-ready"))
+    check("かんたん・ふつうが べつべつ", d["easy"]["best"] == 2 and d["easy"]["plays"] == 1 and ("hard" not in d or d["hard"]["plays"] == 0), d.keys())
+    # もう一回 やめても 2回は 記録しない
+    pg.click("#start"); pg.evaluate("__kotoba.fast(); __kotoba.noFocus()")
+    pg.wait_for_function("__kotoba.state().phase === 'you'")
+    pg.click("#quit")
+    check("とちゅうで やめたら 記録しない", stored(pg)["games"]["kotoba"]["modes"]["normal"]["plays"] == 1)
+    pg.click("#open-records")
+    check("きろく：3つの むずかしさ（グラフ 3つ）", pg.locator("#records .rec-panel").count() == 3 and pg.locator("#records .spark").count() == 3)
+    pg.click("#records [data-close]")
+    # トップの カード：えらんでいる むずかしさ（ふつう）の ベスト
+    pg.goto(base + "choi-asobi/")
+    card = pg.inner_text('a[data-game="kotoba"]')
+    check("トップ：③は えらんでいる むずかしさの ベスト", "ふつう" in card and "ベスト 0ターン" in card, card)
+    pg.click("#open-records")
+    check("トップの きろく：③は 3つ", pg.locator('#records .rec-panel[data-game="kotoba"]').count() == 3)
+    ctx.close()
+    # 入力の ゆれ（全角の 波ダッシュは NFKC で ~ に なる）
+    ctx, pg = new_page(browser, base, storage=json.dumps(QUIET))
+    pg.goto(base + R)
+    check("「すき～」「スキ〜」「すきｰ」→ すきー", all(pg.evaluate("__kotoba.toHira(%s)" % json.dumps(w)) == "すきー" for w in ["すき～", "スキ〜", "すきｰ", "すき~", " す き ー "]))
+    ctx.close()
+
+
+def test_migrate_old_records(browser, base):
+    print("[11] むかしの 記録（むずかしさが まざった normal）を わける")
+    hist = [{"score": 3, "d": "2026-12-10", "diff": "easy"}, {"score": 7, "d": "2026-12-11", "diff": "normal"},
+            {"score": 1, "d": "2026-12-11", "diff": "hard"}, {"score": 5, "d": "2026-12-12", "diff": "easy"}]
+    old = {"tutorial": {"kotoba": True}, "settings": {"se": False, "bgm": False},
+           "games": {"kotoba": {"modes": {"normal": {"best": 9, "plays": 6, "last": hist[-1], "history": hist,
+                                                     "daily": {"2026-12-01": 9, "2026-12-10": 3, "2026-12-11": 7, "2026-12-12": 5}}},
+                                "extra": {"diff": "easy"}}}}
+    ctx, pg = new_page(browser, base, storage=json.dumps(old), init="HM_FAKE=1")
+    pg.goto(base + R)
+    m = pg.evaluate("({e: HM.store.modeStats('kotoba','easy'), n: HM.store.modeStats('kotoba','normal'), h: HM.store.modeStats('kotoba','hard')})")
+    check("かんたん：ベスト5・2回・前回5", m["e"]["best"] == 5 and m["e"]["plays"] == 2 and m["e"]["last"]["score"] == 5, m["e"])
+    check("むずかしい：ベスト1・1回", m["h"]["best"] == 1 and m["h"]["plays"] == 1)
+    check("ふつう：ベスト9（履歴に ない 古い ベスト）・のこりの 回数", m["n"]["best"] == 9 and m["n"]["plays"] == 3 and m["n"]["daily"].get("2026-12-01") == 9, m["n"])
+    check("日ごと：12/10 と 12/12 は かんたんへ", m["e"]["daily"] == {"2026-12-10": 3, "2026-12-12": 5} and "2026-12-10" not in m["n"]["daily"], (m["e"]["daily"], m["n"]["daily"]))
+    check("はじめの画面：かんたんの ベスト 5", "5ターン" in pg.inner_text("#best-label"))
+    # 2回 読みこんでも かわらない
+    pg.evaluate("HM.store.save(); HM.store.reload()")
+    m2 = pg.evaluate("HM.store.modeStats('kotoba','easy').plays")
+    check("もう一度 読んでも 同じ", m2 == 2)
+    ctx.close()
+
+
 def main():
     srv, base = start_server()
     t0 = time.time()
     only = [a for a in sys.argv[1:] if not a.startswith("--")]
-    tests = [test_rules, test_wordlist, test_cpu, test_play, test_lose_rules_in_play, test_modes, test_broken_storage, test_widths, test_settings_pwa]
+    tests = [test_rules, test_wordlist, test_cpu, test_play, test_lose_rules_in_play, test_modes, test_broken_storage, test_widths, test_settings_pwa, test_records_by_diff, test_migrate_old_records]
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for t in tests:
