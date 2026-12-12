@@ -42,6 +42,7 @@
     if (!m) return;
     m.hidden = false;
     m.classList.add('open');
+    m._openedAt = Date.now();
     var f = m.querySelector('[data-close]');
     if (f) f.focus({ preventScroll: true });
   };
@@ -54,7 +55,8 @@
   document.addEventListener('click', function (e) {
     var c = e.target.closest && e.target.closest('[data-close]');
     if (c) { var m = c.closest('.modal'); if (m) HM.closeModal(m.id); }
-    else if (e.target.classList && e.target.classList.contains('modal')) HM.closeModal(e.target.id);
+    // まわりの タップで とじる。ただし ひらいた 直後（0.6秒）は とじない（④で うまれた ときの「なまえ」など、連打で すぐ きえないように）
+    else if (e.target.classList && e.target.classList.contains('modal') && !(Date.now() - (e.target._openedAt || 0) < 600)) HM.closeModal(e.target.id);
   });
 
   /* ---------- 設定（効果音・BGM・色の見分けサポート・振動） ---------- */
