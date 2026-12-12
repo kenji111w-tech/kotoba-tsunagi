@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>③ ことばつなぎ — ちょいあそび</title>
+<meta name="description" content="まいターン「しばり」が つく、CPUと たいせんする しりとり">
+<meta name="theme-color" content="#26315a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ことばつなぎ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/kotoba.css">
+</head>
+<body>
+<section class="screen wrap" id="scr-ready"></section>
+
+<section class="screen play kt-play" id="scr-play" hidden>
+  <div class="hud">
+    <button class="iconbtn" id="quit" aria-label="やめる">やめる</button>
+    <div class="mid" id="mid">のこり <b id="sec">15</b> びょう</div>
+    <div class="scorebox"><b id="turns">0</b><span>ターン</span></div>
+  </div>
+  <div class="timebar" id="tbar"><i id="tfill"></i></div>
+
+  <div class="rail-wrap" id="rail-wrap" aria-label="つないだ ことば">
+    <div class="rail" id="rail"></div>
+  </div>
+
+  <div class="ask" id="ask">
+    <div class="who" id="who">あなたの ばん</div>
+    <div class="next-row">
+      <span class="next-ch" id="next-ch">る</span>
+      <span class="next-txt" id="next-txt">から はじまる ことば</span>
+    </div>
+    <div class="shibari" id="shibari"></div>
+  </div>
+
+  <form class="answer" id="answer" autocomplete="off">
+    <input id="word" type="text" inputmode="text" lang="ja" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="20" placeholder="ひらがなで 入れてね" aria-label="こたえの ことば">
+    <button class="btn primary" id="send" type="submit">けってい</button>
+  </form>
+  <div class="msg" id="msg" aria-live="polite"></div>
+
+  <div class="judge" id="judge" hidden role="dialog" aria-modal="true" aria-labelledby="judge-title">
+    <div class="judge-box">
+      <h2 id="judge-title">しんぎちゅう…</h2>
+      <p id="judge-text"></p>
+      <div class="judge-btns"><button class="btn" id="judge-no">やめて 入れなおす</button><button class="btn primary" id="judge-ok">つかう</button></div>
+    </div>
+  </div>
+
+  <div class="end-panel" id="end" hidden role="dialog" aria-modal="true" aria-labelledby="end-title">
+    <div class="end-box">
+      <div class="end-mark" id="end-mark"></div>
+      <h2 id="end-title"></h2>
+      <p id="end-why"></p>
+      <p class="end-hint" id="end-hint"></p>
+      <button class="btn primary wide" id="to-result">けっかを 見る</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen wrap" id="scr-result" hidden></section>
+
+<div id="modals"></div>
+
+<script>window.HM_HERE = { repo: 'kotoba-tsunagi', depth: 0 };</script>
+<script src="js/core.js"></script>
+<script src="js/games.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/words.js"></script>
+<script src="js/kotoba.js"></script>
+</body>
+</html>
