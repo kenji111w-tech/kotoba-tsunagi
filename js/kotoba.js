@@ -6,7 +6,7 @@
   /* ---------- 仮決めの数字（ここだけ変えれば 調整できる） ---------- */
   var C = {
     DIFFS: {
-      easy: { label: 'かんたん', time: 20, n: 1, know: 0.5, need: 6, cpuNeed: 1 },   // know: CPU が 知っている ことばの わりあい
+      easy: { label: 'かんたん', time: 20, n: 1, know: 0.45, need: 6, cpuNeed: 1 },   // know: CPU が 知っている ことばの わりあい
       normal: { label: 'ふつう', time: 15, n: 1, know: 0.7, need: 4, cpuNeed: 2 },  // need: しばりに あう ことばが リストに この数 ないと 出さない
       hard: { label: 'むずかしい', time: 10, n: 2, know: 0.9, need: 2, cpuNeed: 3 }   // cpuNeed: CPU の しばりも リストに この数は こたえが あるものに
     },
@@ -18,6 +18,7 @@
         'cat:basho', 'cat:shigoto', 'cat:asobi', 'cat:fuku', 'cat:kurashi']
     },
     CPU_THINK: 900,    // CPU が かんがえる ミリ秒
+    CPU_SAFE: 3,       // さいしょの 3ターンは CPU は つまらない（すぐ おわらないように）
     LOW: 5             // のこり 5びょうで タイマーが 赤い しまに
   };
 
@@ -228,7 +229,7 @@
   }
 
   /* CPU が 知っている ことば（プレイごとに きまる） */
-  function cpuKnows(w) { return S.cpuAll || (HM.hash(w + S.seed) % 1000) / 1000 < S.d.know; }
+  function cpuKnows(w) { return S.cpuAll || (S.turns <= C.CPU_SAFE && !S.noSafe) || (HM.hash(w + S.seed) % 1000) / 1000 < S.d.know; }
 
   /* しばりを えらぶ（プレイヤー用は リストに need こ いじょう こたえが あるものだけ） */
   function pickShibari(o2, forPlayer) {
@@ -518,7 +519,7 @@
     noFocus: function (on) { if (S) S.noFocus = on !== false; },
     setPrev: function (w) { if (S) { S.chain[S.chain.length - 1].w = w; S.used[w] = true; S.opts = starts(w, S.dakuLoose); paintAsk('you'); } },
     cpuChoose: function (o2, sh, used, diff) { var keep = S.o.diff; if (diff) S.o.diff = diff; var r = cpuChoose(o2, sh, used || {}); S.o.diff = keep; return r; },
-    stuckCPU: function () { if (S) S.cpuForced = ['len5p', 'cat:iro']; S.cpuAll = false; S.d = Object.assign({}, S.d, { know: 0 }); }
+    stuckCPU: function () { if (S) S.cpuForced = ['len5p', 'cat:iro']; S.cpuAll = false; S.noSafe = true; S.d = Object.assign({}, S.d, { know: 0 }); }
   };
 
   G.firstTutorial();
