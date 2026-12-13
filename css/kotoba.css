@@ -136,3 +136,38 @@
   .kt-play { grid-template-rows: auto 1fr; padding-top: calc(4px + var(--sat)); }
   .kt-play .ask, .kt-play .answer, .kt-play .msg { grid-row: 2; }
 }
+
+/* --- KYUPPO UI（dark）に合わせた 縛りしりとり だけの調整（見た目のみ） --- */
+/* 黄色は「プレイ」「決定」と いいこと（勝ち・自己ベスト）だけ。次の字・縛り・読みは 白と灰色で */
+:root[data-kyu-theme] .timebar i { background: var(--kyu-ink-2); }
+:root[data-kyu-theme] .rail-wrap, :root[data-kyu-theme] .ask, :root[data-kyu-theme] .seg-row { border-radius: var(--kyu-r); }
+:root[data-kyu-theme] .car { border-radius: 10px; }
+:root[data-kyu-theme] .car .yomi { color: var(--kyu-ink-2); }
+:root[data-kyu-theme] .car.you .yomi { color: #4a5568; }
+:root[data-kyu-theme] .car.you { background: var(--kyu-ink); border-color: var(--kyu-ink); color: var(--kyu-bg); }
+:root[data-kyu-theme] .rail .car:not(.engine):not(:last-child)::after { background: var(--kyu-ink-2); }
+:root[data-kyu-theme] .car em { color: var(--kyu-ink-2); }
+:root[data-kyu-theme] .ask { border-left-color: var(--kyu-ink); }
+:root[data-kyu-theme] .next-ch { background: var(--kyu-ink); color: var(--kyu-bg); border-radius: 12px; }
+:root[data-kyu-theme] .chip { border-color: var(--kyu-line); background: var(--kyu-surface-2); border-radius: 10px; }
+:root[data-kyu-theme] .chip i { background: var(--kyu-ink-2); color: var(--kyu-bg); }
+:root[data-kyu-theme] .chip.free { border-color: var(--kyu-good); }
+:root[data-kyu-theme] .chip.free i { background: var(--kyu-good); color: #062012; }
+:root[data-kyu-theme] .answer input { border-radius: var(--kyu-r); background: #F1F2F4; color: #121419; border: 0; }
+:root[data-kyu-theme] .answer input:focus { outline-color: var(--kyu-ink-2); }
+:root[data-kyu-theme] .seg { border-radius: 12px; background: var(--kyu-bg); }
+:root[data-kyu-theme] .seg-btn { border-radius: 9px; }
+:root[data-kyu-theme] .seg-btn.on { background: var(--kyu-surface-2); box-shadow: inset 0 0 0 1px var(--kyu-line); }
+:root[data-kyu-theme] .seg-btn.on::before { color: var(--kyu-key); }
+:root[data-kyu-theme] .judge-box, :root[data-kyu-theme] .end-box { border-radius: var(--kyu-r-lg); background: var(--kyu-surface); }
+:root[data-kyu-theme] .end-panel[data-kind="win"] .end-mark { color: var(--kyu-key); }
+:root[data-kyu-theme] .hero { border-color: var(--kyu-line); }
+/* 低い画面では 絵を小さく／消して、「プレイ」と難易度を 最初の画面に入れる */
+@media (max-height: 700px) {
+  :root[data-kyu-theme] .hero p { padding: 8px 12px 10px; font-size: 14px; }
+  :root[data-kyu-theme] .info-line { margin-bottom: 10px; }
+}
+@media (max-height: 600px) {
+  :root[data-kyu-theme] .hero svg { display: none; }
+  :root[data-kyu-theme] .hero p { padding: 12px; }
+}
