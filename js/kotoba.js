@@ -130,6 +130,9 @@
   var G = HM.shell({
     id: 'kotoba', tag: 'SHIRITORI WITH RULES', title: '縛りしりとり', unit: 'ターン',
     catch: '毎ターン変わる縛りの中で、語彙と瞬発力を競う',
+    kyuTut: '縛りを守って、最後の字からつなぎましょう',
+    kyuResult: function (r) { return r.rec.win ? 'お見事な勝ちでした。語彙が光っていましたね' : 'いい勝負でした。次の一語が楽しみです'; },
+    kyuBest: '自己ベスト更新。お見事です',
     recordsExtra: recordsExtra,
     hero: heroSVG(),
     tutorial: tutorial,

@@ -144,3 +144,6 @@ body { overflow-x: hidden; }
 .badge-item.fresh .medal { animation: thump .6s ease-out; }
 .new-badges { border-color: var(--gold); }
 .badge-panel { margin-bottom: 10px; }
+
+/* キュッポ工房の帯（キット https://kenji111w-tech.github.io/kit/ が入れる。読めないときは高さ0） */
+.other-games-slot.kyb-slot-filled { margin-bottom: 12px; }
