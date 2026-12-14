@@ -137,6 +137,7 @@
     hero: heroSVG(),
     tutorial: tutorial,
     onStart: start,
+    daily: { key: 'kotoba-tsunagi.daily', seed: 'kotoba-tsunagi', desc: '中級・1日1回' },
     onPaintReady: paintOptions,
     modes: [{ id: 'easy', label: '初級' }, { id: 'normal', label: '中級' }, { id: 'hard', label: '上級' }], // 記録は むずかしさ別
     mode: function () { return opts().diff; },
@@ -227,9 +228,10 @@
   function shuffled(a, rnd) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
   function start() {
-    var o = opts();
+    // 今日の1回は 中級・審議・濁点ゆるめ（みんな同じ条件）で、乱数（CPU の言葉・縛り）が 日本時間の日付で 決まる
+    var o = G.daily ? { diff: 'normal', rule: 'loose', daku: 'loose' } : opts();
     stopAll();
-    var seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
+    var seed = G.daily ? G.dailySeed(G.daily.date) : (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
     S = {
       o: o, d: C.DIFFS[o.diff], strict: o.rule === 'strict', dakuLoose: o.daku === 'loose',
       rnd: HM.rng(seed), seed: seed, chain: [], used: {}, turns: 0, over: false, phase: 'cpu',
@@ -530,7 +532,7 @@
 
   /* ---------- テスト用の窓口（遊びには つかわない） ---------- */
   window.__kotoba = {
-    C: C, DICT: DICT, ALL: ALL, CATS: CAT_NAME, disp: disp,
+    G: G, C: C, DICT: DICT, ALL: ALL, CATS: CAT_NAME, disp: disp,
     toHira: toHira, isHira: isHira, tail: tail, head: head, starts: starts, fits: fits, judge: judge,
     shibariLabel: function (id) { return shib(id).label; },
     candidates: function (o2, list, used) { return candidates(o2, list, used || {}); },

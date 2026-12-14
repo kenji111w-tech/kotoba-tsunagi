@@ -147,3 +147,13 @@ body { overflow-x: hidden; }
 
 /* キュッポ工房の帯（キット https://kenji111w-tech.github.io/kit/ が入れる。読めないときは高さ0） */
 .other-games-slot.kyb-slot-filled { margin-bottom: 12px; }
+
+/* ---------- 今日の1回（タイトル：プレイの右に ならべる＝画面の高さは かわらない）・結果を画像で保存（js/kyu-daily.js） ---------- */
+.ready-actions.has-daily { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: stretch; }
+.ready-actions.has-daily > * { min-width: 0; }
+.daily-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 6px; min-height: 0; }
+.daily-btn .d-main { font-size: 17px; letter-spacing: .04em; white-space: nowrap; }
+.daily-btn small { font-size: 11px; font-weight: 600; line-height: 1.25; color: var(--ink-2); letter-spacing: 0; white-space: normal; }
+.daily-btn.done { opacity: .6; }
+.card-btn { margin-top: 10px; min-height: 48px; }
+@media (max-width: 340px) { .daily-btn .d-main { font-size: 15px; } .daily-btn small { font-size: 10px; } }
