@@ -235,8 +235,9 @@
     S = {
       o: o, d: C.DIFFS[o.diff], strict: o.rule === 'strict', dakuLoose: o.daku === 'loose',
       rnd: HM.rng(seed), seed: seed, chain: [], used: {}, turns: 0, over: false, phase: 'cpu',
-      t: 0, opts: [], shibari: [], catsUsed: {}, forced: null, cpuAll: false
+      t: 0, opts: [], shibari: [], catsUsed: {}, forced: null, cpuAll: false, streak: 0, praisedAt: 0
     };
+    paintStreak(false);
     S.d = C.DIFFS[o.diff];
     $('#end').hidden = true; $('#judge').hidden = true;
     $('#rail').innerHTML = '<div class="car engine" aria-hidden="true">START</div>';
@@ -347,6 +348,7 @@
     if (r.soft) {
       msg(r.soft, 'warn');
       HM.sound.play('undo');
+      feelMiss();
       var a = $('#answer'); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake');
       return;
     }
@@ -381,6 +383,50 @@
     try { $('#word').focus({ preventScroll: true }); } catch (e) { /* noop */ }
   });
 
+  /* ---------- 手ざわり：れんぞく（ミスなしで つないだ数）と キュッポの ほめ言葉。表示と音だけ（点・記録・ルールは そのまま） ----------
+   * れんぞく：決定して 成立した数。「！」の 注意（はじめの字が ちがう など）が 出たら 0 に もどる。2から 表示、3・5・10（そのあと 10ごと）で 小さな お祝い。
+   * いい言葉：読みが 5文字以上 か、めずらしい音（ぬ・ぴ・ぷ・ぺ・ぽ・ゔ）を ふくむ。乱数は 使わない（今日の1回の 並びを 変えない） */
+  var FEEL = { MILES: [3, 5, 10], RARE: 'ぬぴぷぺぽゔ', LONG: 5 };
+  function kyuSay(t) { try { var k = window.KyuppoBrand; if (k && k.say && t) k.say(t, { pos: 'top', ms: 1900 }); } catch (e) { /* noop */ } }
+  function isMile(n) { return FEEL.MILES.indexOf(n) >= 0 || (n > 10 && n % 10 === 0); }
+  function goodWord(w) {
+    var rare = null;
+    for (var i = 0; i < w.length; i++) if (FEEL.RARE.indexOf(w.charAt(i)) >= 0) { rare = w.charAt(i); break; }
+    if (len(w) >= FEEL.LONG) return { kind: 'long' };
+    if (rare) return { kind: 'rare', ch: rare };
+    return null;
+  }
+  var PRAISE = {
+    long: ['長い言葉、お見事です', '5文字以上とは、さすがです', '語彙の厚みを感じます'],
+    rare: function (ch) { return ['「' + ch + '」を使うとは、渋いですね', 'めずらしい音、いい選択です']; },
+    mile: { 3: '3連続、いい流れです', 5: '5連続。冴えていますね', 10: '10連続、見事な腕前です' }
+  };
+  function paintStreak(mile) {
+    var el = $('#kt-streak');
+    if (!S || S.streak < 2) { el.hidden = true; el.className = 'kt-streak'; return; }
+    el.hidden = false;
+    el.innerHTML = '<b>' + S.streak + '</b>連続';
+    el.className = 'kt-streak';
+    if (mile) { void el.offsetWidth; el.className = 'kt-streak mile' + (S.streak >= 10 ? ' gold' : ''); }
+  }
+  function feelAccept(w) {
+    S.streak = (S.streak || 0) + 1;
+    var mile = isMile(S.streak), g = goodWord(w), car = $('#rail').lastElementChild;
+    paintStreak(mile);
+    if (g && car) car.classList.add('good');
+    if (mile) {
+      HM.sound.play('streak', S.streak);
+      kyuSay(PRAISE.mile[S.streak] || S.streak + '連続。すばらしい集中です');
+      S.praisedAt = S.turns;
+    } else if (g && !(S.praisedAt && S.turns - S.praisedAt < 2)) {
+      var lines = g.kind === 'long' ? PRAISE.long : PRAISE.rare(g.ch);
+      kyuSay(lines[S.turns % lines.length]);
+      HM.sound.play('nice');
+      S.praisedAt = S.turns;
+    }
+  }
+  function feelMiss() { if (S.streak) { S.streak = 0; paintStreak(false); } }
+
   function accept(w, unknown) {
     S.phase = 'cpu';
     if (timer) cancelAnimationFrame(timer);
@@ -393,6 +439,7 @@
     msg('「' + dispText(w) + '」', 'ok');
     HM.sound.play('chime', S.turns);
     HM.vibrate(15);
+    feelAccept(w);
     cpuTurn();
   }
 
@@ -541,6 +588,7 @@
       return { phase: S.phase, turns: S.turns, opts: S.opts.slice(), shibari: S.shibari.slice(), chain: S.chain.map(function (c) { return c.w; }), over: S.over, win: !!S.win, lose: S.lose || null, t: S.t, time: S.d.time, paused: !!S.paused, diff: S.o.diff, strict: S.strict };
     },
     say: function (w) { $('#word').value = w; submit(); },
+    feel: function () { return S ? { streak: S.streak, praisedAt: S.praisedAt } : null; }, goodWord: goodWord,
     answer: function () { var c = candidates(S.opts, S.shibari, S.used); return c[0] || null; },
     setTime: function (t) { if (S) S.t = t; },
     force: function (list) { if (S) S.forced = list; },          // つぎの プレイヤーの しばり

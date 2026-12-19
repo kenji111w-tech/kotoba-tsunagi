@@ -171,3 +171,19 @@
   :root[data-kyu-theme] .hero svg { display: none; }
   :root[data-kyu-theme] .hero p { padding: 12px; }
 }
+
+/* 手ざわり：れんぞく（ミスなしで つないだ数）と いい言葉 */
+.ask { position: relative; }
+.kt-streak { position: absolute; right: 10px; top: 7px; display: inline-flex; align-items: baseline; gap: 2px; padding: 1px 10px; border-radius: 999px;
+  background: var(--bg-2); border: 1px solid var(--line); color: var(--ink-2); font-size: 12px; font-weight: 800; line-height: 1.5; pointer-events: none; }
+.kt-streak b { font-family: var(--num); font-size: 16px; color: var(--ink); }
+.kt-streak.mile { border-color: var(--accent); color: var(--accent); animation: ktMile .7s cubic-bezier(.2,.9,.3,1.3); }
+.kt-streak.mile b { color: var(--accent); }
+.kt-streak.gold { border-color: #F5C21B; color: #F5C21B; }
+.kt-streak.gold b { color: #F5C21B; }
+.kt-streak.mile::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 2px solid currentColor; opacity: 0; animation: ktRing .7s ease-out; }
+@keyframes ktMile { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes ktRing { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.6); } }
+.car.you.good { box-shadow: 0 0 0 2px #F5C21B, 0 0 14px rgba(245,194,27,.45); }
+.car.you.good::before { content: "✦"; position: absolute; right: -5px; top: -7px; font-size: 13px; color: #F5C21B; }
+@media (prefers-reduced-motion: reduce) { .kt-streak.mile, .kt-streak.mile::after { animation: none; } }

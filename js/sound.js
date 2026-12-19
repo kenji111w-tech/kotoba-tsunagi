@@ -129,6 +129,10 @@
       var b = semi(784, Math.min(n || 0, 8));
       tone(b, t, 0.18, 'sine', 0.12); tone(b * 1.26, t + 0.12, 0.3, 'sine', 0.11);
     },
+    // ③ れんぞくの お祝い（3・5・10…）：数が ふえるほど 音が 1つずつ ふえる
+    streak: function (t, n) { [1047, 1319, 1568, 2093].slice(0, n >= 10 ? 4 : n >= 5 ? 3 : 2).forEach(function (f, i) { tone(f, t + 0.32 + i * 0.07, 0.16, 'triangle', 0.07); }); },
+    // ③ いい言葉：小さな きらっ
+    nice: function (t) { tone(1760, t + 0.3, 0.08, 'sine', 0.05); tone(2349, t + 0.37, 0.12, 'sine', 0.04); },
     choo: function (t) { tone(660, t, 0.12, 'square', 0.035); tone(554, t + 0.13, 0.2, 'square', 0.035); }, // ③ 電車：ポッポー
     think: function (t) { tone(700, t, 0.06, 'sine', 0.06); tone(760, t + 0.18, 0.06, 'sine', 0.06); tone(820, t + 0.36, 0.06, 'sine', 0.06); },
     lose: function (t) { [523, 466, 392, 311].forEach(function (f, i) { tone(f, t + i * 0.14, 0.22, 'triangle', 0.1); }); },
