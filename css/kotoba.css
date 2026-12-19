@@ -187,3 +187,6 @@
 .car.you.good { box-shadow: 0 0 0 2px #F5C21B, 0 0 14px rgba(245,194,27,.45); }
 .car.you.good::before { content: "✦"; position: absolute; right: -5px; top: -7px; font-size: 13px; color: #F5C21B; }
 @media (prefers-reduced-motion: reduce) { .kt-streak.mile, .kt-streak.mile::after { animation: none; } }
+
+/* キュッポの一言（キット・上に出るとき）は HUD の下から。--kt-say-top は js で HUD の下の位置を入れる */
+html .kyb-say.kyb-top-pos { top: max(calc(56px + env(safe-area-inset-top)), var(--kt-say-top, 0px)); }

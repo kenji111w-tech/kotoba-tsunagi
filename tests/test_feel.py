@@ -111,6 +111,15 @@ def main():
               const hit = kids.some(k => k.left < s.right && k.right > s.left && k.top < s.bottom && k.bottom > s.top);
               return { inside: s.left >= a.left && s.right <= a.right && s.top >= a.top, hit: hit }; })()""")
             check("%dx%d：れんぞく表示が 箱の中・字に 重ならない・はみ出さない" % (w, h), r["inside"] and not r["hit"] and no_overflow(pg), r)
+            # キュッポの一言（上に出る）が 上の「N ターン」「残り N 秒」に 重ならない（出はじめの動きの あいだも）
+            hits = []
+            for _ in range(12):
+                hits.append(pg.evaluate("""(() => { const b = document.querySelector('.kyb-say'); if (!b || !b.classList.contains('kyb-show')) return null;
+                  const q = b.getBoundingClientRect(); const tx = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+                  const hud = [document.querySelector('#scr-play .scorebox'), document.getElementById('mid')].map(tx);
+                  return hud.some(k => k.left < q.right && k.right > q.left && k.top < q.bottom && k.bottom > q.top); })()"""))
+                pg.wait_for_timeout(25)
+            check("%dx%d：キュッポの一言が「ターン」「残り 秒」に 重ならない" % (w, h), any(x is not None for x in hits) and not any(hits), hits)
             ctx.close()
         browser.close()
     srv.shutdown()

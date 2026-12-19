@@ -387,7 +387,15 @@
    * れんぞく：決定して 成立した数。「！」の 注意（はじめの字が ちがう など）が 出たら 0 に もどる。2から 表示、3・5・10（そのあと 10ごと）で 小さな お祝い。
    * いい言葉：読みが 5文字以上 か、めずらしい音（ぬ・ぴ・ぷ・ぺ・ぽ・ゔ）を ふくむ。乱数は 使わない（今日の1回の 並びを 変えない） */
   var FEEL = { MILES: [3, 5, 10], RARE: 'ぬぴぷぺぽゔ', LONG: 5 };
-  function kyuSay(t) { try { var k = window.KyuppoBrand; if (k && k.say && t) k.say(t, { pos: 'top', ms: 1900 }); } catch (e) { /* noop */ } }
+  function kyuSay(t) {
+    try {
+      var k = window.KyuppoBrand; if (!(k && k.say && t)) return;
+      // 上に出る一言は 上の「残り N 秒」「N ターン」の すぐ下から（キットの 56px のままだと「ターン」に かかる）
+      var hud = document.querySelector('#scr-play .hud');
+      if (hud && hud.getClientRects().length) document.documentElement.style.setProperty('--kt-say-top', Math.round(hud.getBoundingClientRect().bottom + 6) + 'px');
+      k.say(t, { pos: 'top', ms: 1900 });
+    } catch (e) { /* noop */ }
+  }
   function isMile(n) { return FEEL.MILES.indexOf(n) >= 0 || (n > 10 && n % 10 === 0); }
   function goodWord(w) {
     var rare = null;
